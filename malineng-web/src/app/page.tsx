@@ -3,13 +3,12 @@
 import { PhilippinesBanner } from "@/components/PhilippinesBanner";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
+import { collection, doc, onSnapshot } from "firebase/firestore";
 import {
   Cake,
   ListChecks,
   Ambulance,
   ChevronRight,
-  FileText,
   Megaphone,
   Phone,
   ShieldAlert,
@@ -21,12 +20,11 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/lib/useSettings";
 import { useCollection } from "@/lib/useCollection";
-import { APPOINTMENT_STATUS_LABEL, BARANGAY_CITY } from "@/lib/constants";
-import { REQUEST_STATUS_LABEL, formatTime12 } from "@/lib/ambulance";
-import { formatDate, sortNewest, telHref, todayISO, tsToMillis } from "@/lib/format";
-import { isAnnouncementActive, type AmbulanceRequest, type Appointment, type InfraProject, type Listing } from "@/lib/types";
+import { BARANGAY_CITY } from "@/lib/constants";
+import { telHref, todayISO, tsToMillis } from "@/lib/format";
+import { isAnnouncementActive, type InfraProject } from "@/lib/types";
 import { ProgressBar, ProjectStatusPill, compareProjects } from "@/components/ProjectBits";
-import { LinkButton, Modal, SectionTitle, Spinner } from "@/components/ui";
+import { Modal, SectionTitle, Spinner } from "@/components/ui";
 import { AdminShieldLink } from "@/components/AdminShieldLink";
 import { PabatidBell } from "@/components/PabatidBell";
 import { LogoButton, LogoMark } from "@/components/BarangayLogo";
@@ -79,70 +77,6 @@ function initials(name: string): string {
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase())
       .join("") || "M"
-  );
-}
-
-/** "Balance card": the signed-in resident's live request statuses. */
-function SummaryCard() {
-  const { user, loading } = useAuth();
-  const apptQ = useMemo(() => (user ? query(collection(db, "appointments"), where("userId", "==", user.uid)) : null), [user]);
-  const ambQ = useMemo(() => (user ? query(collection(db, "ambulanceRequests"), where("userId", "==", user.uid)) : null), [user]);
-  const listQ = useMemo(() => (user ? query(collection(db, "listings"), where("sellerId", "==", user.uid)) : null), [user]);
-  const appts = useCollection<Appointment>(apptQ);
-  const ambs = useCollection<AmbulanceRequest>(ambQ);
-  const listings = useCollection<Listing>(listQ);
-
-  if (loading) return <div className="h-36" />;
-
-  if (!user) {
-    return (
-      <>
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Ang mga request mo</p>
-        <p className="mt-0.5 text-[1.05rem] font-bold text-gray-900">Mag-login para ma-track ang clearance, ambulansya at paninda mo.</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <LinkButton href="/login">Mag-login</LinkButton>
-          <LinkButton href="/register" variant="soft">Mag-register</LinkButton>
-        </div>
-      </>
-    );
-  }
-
-  const latestAppt = sortNewest(appts.data)[0];
-  const activeAmb = sortNewest(ambs.data).find((r) => ["pending", "approved", "enroute"].includes(r.status));
-  const pendingListings = listings.data.filter((l) => l.status === "pending").length;
-
-  let headline = "Wala kang aktibong request ngayon.";
-  if (activeAmb?.status === "enroute") headline = "🚑 Papunta na ang ambulansya";
-  else if (latestAppt?.status === "ready") headline = `${latestAppt.service}: Ready na kunin`;
-  else if (activeAmb) headline = `Ambulansya: ${REQUEST_STATUS_LABEL[activeAmb.status]}`;
-  else if (latestAppt) headline = `${latestAppt.service}: ${APPOINTMENT_STATUS_LABEL[latestAppt.status].split(" —")[0]}`;
-
-  return (
-    <>
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Ang mga request mo</p>
-      <p className="mt-0.5 text-[1.05rem] font-bold text-gray-900">{headline}</p>
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
-        {latestAppt && (
-          <Link href="/appointment" className={`rounded-full px-2.5 py-1 text-xs font-semibold ${latestAppt.status === "ready" ? "bg-brand-light text-brand" : "bg-gold-light text-yellow-800"}`}>
-            ● {latestAppt.service} · {formatDate(latestAppt.date)}
-          </Link>
-        )}
-        {activeAmb && (
-          <Link href="/ambulansya" className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-            ● Ambulansya · {formatTime12(activeAmb.time)}
-          </Link>
-        )}
-        {pendingListings > 0 && (
-          <Link href="/account" className="rounded-full bg-gold-light px-2.5 py-1 text-xs font-semibold text-yellow-800">
-            ● {pendingListings} paninda · naghihintay
-          </Link>
-        )}
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <LinkButton href="/appointment?service=Barangay%20Clearance"><FileText className="h-4 w-4" /> Clearance</LinkButton>
-        <LinkButton href="/appointment?service=Blotter" variant="soft"><ShieldAlert className="h-4 w-4" /> Mag-report</LinkButton>
-      </div>
-    </>
   );
 }
 
@@ -210,7 +144,7 @@ export default function HomePage() {
       {/* The flag stripe and "Republika ng Pilipinas" above the header */}
       <div className="-mx-4 -mt-4"><PhilippinesBanner /></div>
       {/* Header: barangay identity, greeting, community numbers */}
-      <section className={`relative -mx-4 overflow-hidden px-4 pb-16 text-white ${xmas ? "xmas-card pt-9" : "bg-gradient-to-br from-brand via-brand to-brand-deep pt-4"}`}>
+      <section className={`relative -mx-4 overflow-hidden px-4 pb-5 text-white ${xmas ? "xmas-card pt-9" : "bg-gradient-to-br from-brand via-brand to-brand-deep pt-4"}`}>
         {xmas && (
           <>
             <XmasLights />
@@ -291,11 +225,6 @@ export default function HomePage() {
             )}
           </div>
         )}
-      </section>
-
-      {/* Summary card */}
-      <section className="relative z-10 -mt-10 rounded-2xl bg-white p-4 shadow-float">
-        <SummaryCard />
       </section>
 
       <InstallBanner />
