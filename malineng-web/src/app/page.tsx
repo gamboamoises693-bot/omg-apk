@@ -29,9 +29,7 @@ import { ProgressBar, ProjectStatusPill, compareProjects } from "@/components/Pr
 import { LinkButton, Modal, SectionTitle, Spinner } from "@/components/ui";
 import { AdminShieldLink } from "@/components/AdminShieldLink";
 import { PabatidBell } from "@/components/PabatidBell";
-import { Avatar } from "@/components/Avatar";
 import { LogoButton, LogoMark } from "@/components/BarangayLogo";
-import { roleLabel } from "@/lib/activity";
 import type { PublicStats } from "@/lib/stats";
 import { useOnlineCount } from "@/lib/presence";
 import { OnlineUsers } from "@/components/OnlineUsers";
@@ -39,12 +37,12 @@ import { MembersList } from "@/components/MembersList";
 import { InstallBanner } from "@/components/InstallApp";
 import { ServicesMenu } from "@/components/ServicesMenu";
 import { SiteFooter } from "@/components/SiteFooter";
-import { MgMark } from "@/components/MgMark";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { WatchVideos } from "@/components/WatchVideos";
 import { RaffleCard } from "@/components/RaffleCard";
 import { AnnouncementRotator } from "@/components/AnnouncementRotator";
 import { HowToButton } from "@/components/HowTo";
+import { HomeIdCard } from "@/components/HomeIdCard";
 import { useXmas } from "@/lib/theme";
 import { XmasLights, XmasSnow } from "@/components/Xmas";
 import { useWebAccess } from "@/lib/webAccess";
@@ -149,7 +147,7 @@ function SummaryCard() {
 }
 
 export default function HomePage() {
-  const { profile, isSuperAdmin, isVerified } = useAuth();
+  const { profile, isSuperAdmin, isAdmin } = useAuth();
   const { settings, loading } = useSettings();
   // Announcements whose last day has passed are no longer shown on Home (an admin can still see them in Settings).
   const activeAnnouncements = useMemo(() => settings.announcements.filter((a) => isAnnouncementActive(a, todayISO())), [settings.announcements]);
@@ -233,30 +231,20 @@ export default function HomePage() {
           <AdminShieldLink />
         </div>
 
-        <div className="relative mt-5 flex items-center gap-3.5">
-          {profile ? (
-            <Avatar name={profile.fullName} photo={profile.photoURL} size="h-14 w-14" textClass="text-lg" ring="ring-2 ring-gold/80" />
-          ) : (
-            <MgMark size="h-14 w-14" className="drop-shadow" />
-          )}
+        <div className="relative mt-5 flex items-start gap-3">
           <div className="min-w-0 leading-tight">
             <p className="text-xs text-white/70">{xmas ? "Maligayang Pasko" : hello},</p>
             <p className="truncate text-2xl font-extrabold tracking-tight">{firstName ?? "Kabarangay"}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-[0.7rem] font-semibold text-white/80">
-              {profile ? (
-                <>
-                  <span className="rounded-full bg-white/15 px-2 py-0.5">{isSuperAdmin ? "👑 " : ""}{roleLabel(profile.role, profile.position)}</span>
-                  {isVerified && <span className="rounded-full bg-gold/90 px-2 py-0.5 text-brand-deep">✓ Verified</span>}
-                </>
-              ) : (
-                <span className="rounded-full bg-white/15 px-2 py-0.5">Bisita</span>
-              )}
-            </p>
           </div>
           <HowToButton className="ml-auto self-start" />
         </div>
 
-        {(online !== null || (stats && (stats.members > 0 || stats.verified > 0 || stats.households > 0))) && (
+        {/* The resident's own Barangay ID (login or verify card when there is none yet) */}
+        <div className="relative mt-4">
+          <HomeIdCard />
+        </div>
+
+        {isAdmin && (online !== null || (stats && (stats.members > 0 || stats.verified > 0 || stats.households > 0))) && (
           <div className="mt-5 flex divide-x divide-white/15 rounded-2xl bg-white/10 py-2.5 ring-1 ring-white/15">
             {online !== null && (
               <button

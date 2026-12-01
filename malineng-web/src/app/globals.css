@@ -626,3 +626,37 @@ html[data-look="glass"] .look-paper input::placeholder, html[data-look="glass"] 
 .gside-notice { display: flex; align-items: center; gap: 0.6rem; margin: 0.8rem 0 0.3rem; padding: 0.8rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.92); color: #111a33; box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.6); }
 .gside-gem { width: 3rem; height: 3rem; flex: none; border-radius: 0.8rem; background: linear-gradient(145deg, var(--g-btn1, #1f5fae), var(--g-btn2, #123f7a)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 .gside-actions { display: flex; flex-direction: column; gap: 0.15rem; padding-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+
+/* ---------- Barangay ID card on Home (components/HomeIdCard.tsx): glass, flips to show the details ---------- */
+.hid-scene { perspective: 1200px; }
+.hid-card {
+  position: relative; display: block; width: 100%; min-height: 12.2rem; border-radius: 1.35rem; padding: 0;
+  color: #f1f5ff; text-align: left; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(.2, .7, .2, 1);
+}
+.hid-flipped { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .hid-card { transition: none; } }
+.hid-face {
+  position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0.9rem; border-radius: 1.35rem;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; overflow: hidden;
+  border: 1px solid var(--g-edge, rgba(150, 200, 255, 0.3));
+  background:
+    radial-gradient(130% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
+    linear-gradient(150deg, var(--g-tint1, rgba(60, 120, 255, 0.45)), var(--g-tint2, rgba(124, 77, 255, 0.25))),
+    var(--g-bar, rgba(11, 43, 87, 0.9));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 36px -18px var(--g-edgeglow, rgba(61, 225, 255, 0.45));
+}
+.hid-back { transform: rotateY(180deg); }
+.hid-kicker { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--g-accent, #f6d587); }
+.hid-label { display: block; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.65; }
+.hid-no { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 1rem; font-weight: 700; letter-spacing: 0.05em; color: var(--g-accent, #f6d587); }
+.hid-chip { flex: none; font-size: 0.58rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px; background: var(--g-accent, #f6d587); color: #0b0b10; }
+.hid-role { display: inline-block; margin-top: 0.3rem; font-size: 0.62rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px; background: rgba(255, 255, 255, 0.16); }
+.hid-photo { display: block; width: 5.2rem; height: 6.5rem; flex: none; overflow: hidden; border-radius: 0.8rem; border: 2px solid var(--g-accent, #f6d587); background: #c9d4e5; }
+.hid-photo > * { border-radius: 0 !important; }
+.hid-qr { width: 4.2rem; height: 4.2rem; flex: none; align-self: flex-end; border-radius: 0.5rem; background: #fff; padding: 3px; }
+.hid-open { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.6rem; margin-top: 0.5rem; font-size: 0.8rem; font-weight: 700; color: rgba(255, 255, 255, 0.88); }
+.hid-empty {
+  border-radius: 1.35rem; padding: 1rem; color: #f1f5ff;
+  border: 1.5px dashed rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.08);
+}
+.hid-btn { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.9rem; border-radius: 0.9rem; font-weight: 800; color: #fff; background: linear-gradient(180deg, var(--g-btn1, #1f5fae), var(--g-btn2, #123f7a)); }
