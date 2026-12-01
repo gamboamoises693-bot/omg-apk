@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronDown, LogIn, Lock, Search, X, type LucideIcon } from "lucide-react";
+import { LogIn, Lock, Search, X, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { LogoMark } from "@/components/BarangayLogo";
 import { Portal } from "@/components/Portal";
@@ -30,6 +30,8 @@ export interface SideGroup {
   label: string;
   icon: LucideIcon;
   emergency?: boolean;
+  /** Tile color (CSS color). */
+  color?: string;
   items: SideItem[];
 }
 
@@ -72,8 +74,6 @@ interface Props {
   current?: string;
   /** Called for an item without `href`. */
   onSelect?: (item: SideItem) => void;
-  /** Shortcut chips under the search box. */
-  quick?: SideItem[];
   notice?: SideNotice | null;
   actions?: SideAction[];
   /** Extra line at the very bottom (Christmas greeting). */
@@ -87,11 +87,15 @@ function Badge({ n }: { n?: number }) {
   return <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[0.68rem] font-black text-white">{n > 99 ? "99+" : n}</span>;
 }
 
+/** Fallback tile colors, in group order. */
+const TILE_COLORS = ["#ef4444", "#f59e0b", "#8b5cf6", "#10b981", "#3b82f6", "#06b6d4", "#94a3b8", "#eab308"];
+
 /**
- * Curved glass sidebar (admin menu and residents' menu). It is dark glass in every look, so it reads the same
- * on any page; its accent follows the glass theme colors when they exist (see .gside in globals.css).
+ * Glass sidebar (admin menu and residents' menu): a straight floating panel with the profile and search on top,
+ * colored category tiles, and the chosen category's links under them. Dark glass in every look; the accent
+ * follows the glass theme colors when they exist (see .gside in globals.css).
  */
-export function GlassSidebar({ open, onClose, ariaLabel, user, groups, current, onSelect, quick, notice, actions, footer, defaultGroupId }: Props) {
+export function GlassSidebar({ open, onClose, ariaLabel, user, groups, current, onSelect, notice, actions, footer, defaultGroupId }: Props) {
   const [openId, setOpenId] = useState<string>("");
   const [query, setQuery] = useState("");
 
@@ -187,52 +191,47 @@ export function GlassSidebar({ open, onClose, ariaLabel, user, groups, current, 
 
             <div className="gside-scroll">
               {searching ? (
-                <div className="space-y-0.5 pt-2">
+                <div className="space-y-0.5 pt-1">
                   <p className="gside-label">{results.length} nakita</p>
                   {results.length === 0 ? <p className="px-2 py-4 text-center text-sm opacity-70">Walang nakita. Subukan ang ibang salita.</p> : results.map((i) => row(i, false))}
                 </div>
               ) : (
                 <>
-                  {quick && quick.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pb-1 pt-2">
-                      {quick.map((i) => (
-                        <Link key={i.key} href={i.href ?? "#"} onClick={onClose} className="gside-chip">{i.label}</Link>
-                      ))}
-                    </div>
-                  )}
-                  <p className="gside-label">Menu</p>
-                  <div className="space-y-1">
-                    {groups.map((g) => {
-                      const isOpen = openId === g.id;
+                  <p className="gside-label">Kategorya</p>
+                  <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label="Kategorya">
+                    {groups.map((g, idx) => {
+                      const on = openId === g.id;
                       const Icon = g.icon;
                       const waiting = g.items.reduce((n, i) => n + (i.badge ?? 0), 0);
                       return (
-                        <div key={g.id}>
-                          <button
-                            type="button"
-                            onClick={() => setOpenId(isOpen ? "" : g.id)}
-                            aria-expanded={isOpen}
-                            className={`gside-group ${isOpen ? "gside-group-open" : ""} ${g.emergency ? "gside-emergency" : ""}`}
-                          >
-                            <span className="gside-ico"><Icon className="h-4 w-4" aria-hidden /></span>
-                            <span className="min-w-0 flex-1 truncate text-left">{g.label}</span>
-                            {!isOpen && <Badge n={waiting} />}
-                            <ChevronDown className={`h-4 w-4 shrink-0 opacity-60 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden />
-                          </button>
-                          {isOpen && (
-                            <div className="gside-tree">
-                              {g.items.map((i) => (
-                                <div key={i.key}>
-                                  {i.heading && <p className="gside-label !mt-2 !pl-1">{i.heading}</p>}
-                                  {row(i, true)}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                        <button key={g.id} type="button" role="tab" aria-selected={on} onClick={() => setOpenId(g.id)} className={`gside-tile ${on ? "gside-tile-on" : ""}`}>
+                          <span className="gside-tile-ico" style={{ background: g.color ?? TILE_COLORS[idx % TILE_COLORS.length] }}>
+                            <Icon className="h-[1.1rem] w-[1.1rem]" aria-hidden />
+                          </span>
+                          <span className="w-full truncate text-center">{g.label}</span>
+                          {waiting > 0 && <span className="gside-tile-badge">{waiting > 99 ? "99+" : waiting}</span>}
+                        </button>
                       );
                     })}
                   </div>
+
+                  {(() => {
+                    const g = groups.find((x) => x.id === openId) ?? groups[0];
+                    if (!g) return null;
+                    return (
+                      <div role="tabpanel" aria-label={g.label}>
+                        <p className="gside-label !mt-4">{g.label}</p>
+                        <div className="space-y-0.5">
+                          {g.items.map((i) => (
+                            <div key={i.key}>
+                              {i.heading && <p className="gside-sublabel">{i.heading}</p>}
+                              {row(i, false)}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {notice && (
                     <Link href={notice.href ?? "/"} onClick={onClose} className="gside-notice">
@@ -250,7 +249,7 @@ export function GlassSidebar({ open, onClose, ariaLabel, user, groups, current, 
 
             {/* Bottom: Settings, Logout... */}
             {actions && actions.length > 0 && (
-              <div className="gside-actions">
+              <div className="gside-actions grid grid-cols-2 gap-1.5">
                 {actions.map((a) => {
                   const Icon = a.icon;
                   const inner = (
@@ -261,9 +260,9 @@ export function GlassSidebar({ open, onClose, ariaLabel, user, groups, current, 
                     </>
                   );
                   return a.href ? (
-                    <Link key={a.key} href={a.href} onClick={onClose} className="gside-group">{inner}</Link>
+                    <Link key={a.key} href={a.href} onClick={onClose} className="gside-action">{inner}</Link>
                   ) : (
-                    <button key={a.key} type="button" onClick={a.onClick} className="gside-group">{inner}</button>
+                    <button key={a.key} type="button" onClick={a.onClick} className="gside-action">{inner}</button>
                   );
                 })}
               </div>

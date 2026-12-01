@@ -45,10 +45,13 @@ export function AdminNav({ open, onClose, categories, current, onChoose, alertsO
   const router = useRouter();
   const notice = useLatestNotice();
 
+  // Tile color per category (same order as the admin menu).
+  const COLORS: Record<string, string> = { aksyon: "#f59e0b", residente: "#3b82f6", website: "#10b981", opisina: "#8b5cf6", dev: "#eab308" };
   const groups: SideGroup[] = categories.map((c) => ({
     id: c.id,
     label: c.label,
     icon: c.icon,
+    color: COLORS[c.id],
     items: c.items.map((i) => ({ key: i.key, label: i.label, href: i.href, badge: i.badge })),
   }));
   const hasSettings = categories.some((c) => c.items.some((i) => i.key === "settings"));
