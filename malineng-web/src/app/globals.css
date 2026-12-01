@@ -628,16 +628,13 @@ html[data-look="glass"] .look-paper input::placeholder, html[data-look="glass"] 
 .gside-actions { display: flex; flex-direction: column; gap: 0.15rem; padding-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.14); }
 
 /* ---------- Barangay ID card on Home (components/HomeIdCard.tsx): glass, flips to show the details ---------- */
-.hid-scene { perspective: 1200px; }
-.hid-card {
-  position: relative; display: block; width: 100%; min-height: 12.2rem; border-radius: 1.35rem; padding: 0;
-  color: #f1f5ff; text-align: left; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(.2, .7, .2, 1);
-}
-.hid-flipped { transform: rotateY(180deg); }
-@media (prefers-reduced-motion: reduce) { .hid-card { transition: none; } }
+.hid-card { position: relative; display: block; width: 100%; padding: 0; border-radius: 1.35rem; color: #f1f5ff; text-align: left; }
+.hid-turn-out { animation: hid-out 0.17s ease-in forwards; }
+.hid-turn-in { animation: hid-in 0.17s ease-out; }
+@keyframes hid-out { to { transform: scaleX(0.02); } }
+@keyframes hid-in { from { transform: scaleX(0.02); } to { transform: scaleX(1); } }
 .hid-face {
-  position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0.9rem; border-radius: 1.35rem;
-  -webkit-backface-visibility: hidden; backface-visibility: hidden; overflow: hidden;
+  display: flex; min-height: 12.2rem; flex-direction: column; padding: 0.9rem; border-radius: 1.35rem; overflow: hidden;
   border: 1px solid var(--g-edge, rgba(150, 200, 255, 0.3));
   background:
     radial-gradient(130% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
@@ -645,7 +642,6 @@ html[data-look="glass"] .look-paper input::placeholder, html[data-look="glass"] 
     var(--g-bar, rgba(11, 43, 87, 0.9));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 36px -18px var(--g-edgeglow, rgba(61, 225, 255, 0.45));
 }
-.hid-back { transform: rotateY(180deg); }
 .hid-kicker { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--g-accent, #f6d587); }
 .hid-label { display: block; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.65; }
 .hid-no { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 1rem; font-weight: 700; letter-spacing: 0.05em; color: var(--g-accent, #f6d587); }
@@ -653,6 +649,7 @@ html[data-look="glass"] .look-paper input::placeholder, html[data-look="glass"] 
 .hid-role { display: inline-block; margin-top: 0.3rem; font-size: 0.62rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px; background: rgba(255, 255, 255, 0.16); }
 .hid-photo { display: block; width: 5.2rem; height: 6.5rem; flex: none; overflow: hidden; border-radius: 0.8rem; border: 2px solid var(--g-accent, #f6d587); background: #c9d4e5; }
 .hid-photo > * { border-radius: 0 !important; }
+.hid-photo img { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
 .hid-qr { width: 4.2rem; height: 4.2rem; flex: none; align-self: flex-end; border-radius: 0.5rem; background: #fff; padding: 3px; }
 .hid-open { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.6rem; margin-top: 0.5rem; font-size: 0.8rem; font-weight: 700; color: rgba(255, 255, 255, 0.88); }
 .hid-empty {
