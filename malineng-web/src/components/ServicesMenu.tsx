@@ -110,7 +110,7 @@ interface Category {
   sections: Section[];
 }
 
-/** Rail on the left (one button per category) + panel on the right (search, quick links, services). */
+/** Menu categories (colored tiles in the sidebar) and the services in each. */
 const CATEGORIES: Category[] = [
   { id: "emergency", label: "Emergency", icon: Siren, emergency: true, sections: [{ hrefs: ["/emergency", "/ambulansya", "/botika", "/kalusugan"] }] },
   { id: "papeles", label: "Papeles", icon: FileText, sections: [{ hrefs: ["/appointment", "/barangay-id", "/ayuda", "/reklamo", "/hiraman"] }] },
@@ -130,8 +130,7 @@ const CATEGORIES: Category[] = [
   { id: "tulong", label: "Tulong", icon: HelpCircle, sections: [{ hrefs: ["/gabay"] }] },
 ];
 
-/** Shortcuts shown as chips above the list. */
-const QUICK_HREFS = ["/chat", "/raffle", "/appointment"];
+const TILE_COLOR: Record<string, string> = { emergency: "#ef4444", papeles: "#f59e0b", eleksyon: "#8b5cf6", negosyo: "#10b981", komunidad: "#3b82f6", barangay: "#06b6d4", tulong: "#94a3b8" };
 
 const categoryOf = (pathname: string) => {
   const path = pathname.replace(/\/$/, "");
@@ -173,6 +172,7 @@ export function ServicesMenu({ pinPresinto }: { pinPresinto: boolean }) {
     label: c.label,
     icon: c.icon,
     emergency: c.emergency,
+    color: TILE_COLOR[c.id],
     items: c.sections.flatMap((sec) => sec.hrefs.map((h, idx) => toItem(h, idx === 0 ? sec.title : undefined))),
   }));
   const actions: SideAction[] = [
@@ -216,7 +216,6 @@ export function ServicesMenu({ pinPresinto }: { pinPresinto: boolean }) {
         groups={groups}
         current={currentPath}
         defaultGroupId={categoryOf(pathname) ?? (pinPresinto ? "eleksyon" : CATEGORIES[0].id)}
-        quick={QUICK_HREFS.map((h) => toItem(h))}
         notice={notice}
         actions={actions}
         footer={xmas ? <p className="text-center text-xs font-bold tracking-wide text-[#f6d587]">Maligayang Pasko, Malineng!</p> : null}
