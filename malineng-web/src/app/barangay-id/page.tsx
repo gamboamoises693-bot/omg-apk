@@ -10,6 +10,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useCollection } from "@/lib/useCollection";
 import { roleLabel } from "@/lib/activity";
 import { BarangayIdCard } from "@/components/BarangayIdCard";
+import { BarangayIdBack, idHotlines } from "@/components/BarangayIdBack";
+import { useSettings } from "@/lib/useSettings";
 import { assignIdNo } from "@/lib/idNo";
 import { useCaptainSignature } from "@/lib/signature";
 import { IdPhotoUpload } from "@/components/IdPhotoUpload";
@@ -22,6 +24,7 @@ function IdCard() {
   const [flag, setFlag] = useState<boolean | null>(null);
   const [qr, setQr] = useState("");
   const captain = useCaptainSignature();
+  const { settings } = useSettings();
   // First time opening the ID with the new number format: it is made once and kept for good.
   const [madeNo, setMadeNo] = useState("");
   const [noError, setNoError] = useState("");
@@ -79,6 +82,7 @@ function IdCard() {
         </p>
       )}
 
+      <p className="no-print mb-2 text-center text-xs font-extrabold uppercase tracking-[0.2em] text-gray-500">Harap</p>
       <BarangayIdCard
         idNo={idNo}
         name={profile.fullName}
@@ -95,11 +99,17 @@ function IdCard() {
         qr={qr}
       />
 
+      {/* The back prints on its own page (page 2), so it can be printed on the other side of the paper. */}
+      <p className="no-print mb-2 mt-6 text-center text-xs font-extrabold uppercase tracking-[0.2em] text-gray-500">Likod</p>
+      <div className="id-back-page">
+        <BarangayIdBack idNo={idNo} purok={profile.purok} hotlines={idHotlines(settings.emergencyNumbers)} />
+      </div>
+
       <div className="no-print mx-auto mt-4 max-w-sm space-y-2">
         <Button full onClick={() => window.print()}>
-          <Printer className="h-4 w-4" /> I-print / I-save bilang PDF
+          <Printer className="h-4 w-4" /> I-print / I-save bilang PDF (harap at likod)
         </Button>
-        <p className="text-center text-xs text-gray-500">Pwede ring i-screenshot at ipakita sa phone.</p>
+        <p className="text-center text-xs text-gray-500">Pahina 1 ang harap, pahina 2 ang likod. Sa printer, piliin ang <b>two-sided / duplex</b> para nasa iisang papel. Pwede ring i-screenshot at ipakita sa phone.</p>
         {isSuperAdmin && <IdPhotoUpload uid={user.uid} name={profile.fullName} onSaved={setSelfie} />}
       </div>
     </div>

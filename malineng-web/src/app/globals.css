@@ -234,6 +234,8 @@ textarea {
   .id-sheets { gap: 0; display: block; }
   .id-page { box-shadow: none; border-radius: 0; padding: 0; gap: 3mm; overflow: visible; break-after: page; break-inside: avoid; }
   .id-page:last-child { break-after: auto; }
+  /* /barangay-id: the back of the ID goes on page 2 (two-sided printing puts it behind the front). */
+  .id-back-page { break-before: page; }
 }
 
 /* The sample certificate: a big "HALIMBAWA" stamp across it, so it can never pass for a real one. */

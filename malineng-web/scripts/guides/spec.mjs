@@ -60,8 +60,10 @@ export const GUIDES = [
     steps: [
       { before: [go("/barangay-id/")], ring: "text=JUAN DELA CRUZ",
         tl: "Lalabas dito ang Barangay ID mo kapag verified na ang account mo, kasama ang ID number mo (MG-####-####), ang kasarian at civil status mo, at ang pirma ng Punong Barangay. Lagyan ng sarili mong pirma ang blangkong linya pagkatapos i-print. May QR code ito na ini-scan ng Barangay.", en: "Your Barangay ID shows here once your account is verified, with your ID number (MG-####-####), your sex and civil status, and the Punong Barangay's signature. Sign the blank line yourself after printing. It has a QR code the Barangay can scan." },
+      { ring: 'section[aria-label="Likod ng Barangay ID"]',
+        tl: "Sa ilalim ang likod ng ID: ang tirahan mo, mga numero sa oras ng emergency, at mga paalala.", en: "Below is the back of the ID: your address, emergency numbers and reminders." },
       { ring: 'button:has-text("I-print")',
-        tl: "Pindutin ang I-print o i-save bilang PDF para may kopya ka.", en: "Tap Print or save as PDF to keep a copy." },
+        tl: "Pindutin ang I-print o i-save bilang PDF. Pahina 1 ang harap at pahina 2 ang likod. Sa printer, piliin ang two-sided (duplex) para nasa iisang papel.", en: "Tap Print or save as PDF. Page 1 is the front and page 2 the back. On the printer, choose two-sided (duplex) to get both on one sheet." },
     ],
   },
   {
@@ -568,7 +570,7 @@ export const GUIDES = [
       { ring: 'button:has-text("Piliin ang lahat ng nakikita")',
         tl: "Lagyan ng check ang gusto mong i-print, o pindutin ang Piliin ang lahat ng nakikita. Hanggang 27 bawat print.", en: "Tick the people you want to print, or tap Select everything shown. Up to 27 per print." },
       { ring: 'a:has-text("I-print ang")',
-        tl: "Piliin ang 9 sa isang A4 (maliit) o 4 sa isang A4 (malaki), tapos pindutin ang I-print. Sa print dialog: A4, Portrait, Scale 100%. Gupitin sa putol-putol na guhit.", en: "Choose 9 per A4 (small) or 4 per A4 (large), then tap Print. In the print dialog: A4, Portrait, Scale 100%. Cut along the dashed lines." },
+        tl: "Piliin ang 9 sa isang A4 (maliit) o 4 sa isang A4 (malaki), tapos pindutin ang I-print. Kasama ang likod ng ID (puwedeng alisin ang check). Sa print dialog: A4, Portrait, Scale 100%, at Two-sided: long edge. Gupitin sa putol-putol na guhit.", en: "Choose 9 per A4 (small) or 4 per A4 (large), then tap Print. The back of the ID is included (you can untick it). In the print dialog: A4, Portrait, Scale 100%, and Two-sided: long edge. Cut along the dashed lines." },
     ],
   },
   {

@@ -156,9 +156,16 @@
           "h": 1170
         },
         {
-          "tl": "Pindutin ang I-print o i-save bilang PDF para may kopya ka.",
-          "en": "Tap Print or save as PDF to keep a copy.",
+          "tl": "Sa ilalim ang likod ng ID: ang tirahan mo, mga numero sa oras ng emergency, at mga paalala.",
+          "en": "Below is the back of the ID: your address, emergency numbers and reminders.",
           "img": "barangay-id-2.jpg",
+          "w": 585,
+          "h": 1170
+        },
+        {
+          "tl": "Pindutin ang I-print o i-save bilang PDF. Pahina 1 ang harap at pahina 2 ang likod. Sa printer, piliin ang two-sided (duplex) para nasa iisang papel.",
+          "en": "Tap Print or save as PDF. Page 1 is the front and page 2 the back. On the printer, choose two-sided (duplex) to get both on one sheet.",
+          "img": "barangay-id-3.jpg",
           "w": 585,
           "h": 1170
         }
@@ -1597,8 +1604,8 @@
           "h": 1170
         },
         {
-          "tl": "Piliin ang 9 sa isang A4 (maliit) o 4 sa isang A4 (malaki), tapos pindutin ang I-print. Sa print dialog: A4, Portrait, Scale 100%. Gupitin sa putol-putol na guhit.",
-          "en": "Choose 9 per A4 (small) or 4 per A4 (large), then tap Print. In the print dialog: A4, Portrait, Scale 100%. Cut along the dashed lines.",
+          "tl": "Piliin ang 9 sa isang A4 (maliit) o 4 sa isang A4 (malaki), tapos pindutin ang I-print. Kasama ang likod ng ID (puwedeng alisin ang check). Sa print dialog: A4, Portrait, Scale 100%, at Two-sided: long edge. Gupitin sa putol-putol na guhit.",
+          "en": "Choose 9 per A4 (small) or 4 per A4 (large), then tap Print. The back of the ID is included (you can untick it). In the print dialog: A4, Portrait, Scale 100%, and Two-sided: long edge. Cut along the dashed lines.",
           "img": "admin-idprint-3.jpg",
           "w": 585,
           "h": 1170

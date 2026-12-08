@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
@@ -11,6 +11,8 @@ import { useAuth } from "@/context/AuthContext";
 import { roleLabel } from "@/lib/activity";
 import { useCaptainSignature } from "@/lib/signature";
 import { BarangayIdCard } from "@/components/BarangayIdCard";
+import { BarangayIdBack, idHotlines } from "@/components/BarangayIdBack";
+import { useSettings } from "@/lib/useSettings";
 import { Button, PageHeader, Spinner } from "@/components/ui";
 import { LoginGate } from "@/components/LoginGate";
 
@@ -42,6 +44,10 @@ function Sheet() {
   const params = useSearchParams();
   const { isAdmin, loading } = useAuth();
   const captain = useCaptainSignature();
+  const { settings } = useSettings();
+  // With the back: every page of fronts is followed by a page of backs, mirrored left-right so that
+  // two-sided (long-edge) printing puts each back exactly behind its front.
+  const [withBack, setWithBack] = useState(true);
   const ids = useMemo(() => (params.get("ids") ?? "").split(",").filter(Boolean).slice(0, MAX_IDS), [params]);
   const per = params.get("per") === "4" ? 4 : 9;
   const [people, setPeople] = useState<Person[] | null>(null);
@@ -101,6 +107,8 @@ function Sheet() {
   // Cell size in mm: 9 per page = 3 × 3 small cards, 4 per page = 2 × 2 big cards.
   const cell = per === 9 ? { w: 58, h: 88 } : { w: 90, h: 130 };
   const scale = (cell.w * PX_PER_MM) / CARD_W;
+  const cols = per === 9 ? 3 : 2;
+  const hotlines = idHotlines(settings.emergencyNumbers);
   const pages: Person[][] = [];
   for (let i = 0; i < people.length; i += per) pages.push(people.slice(i, i + per));
 
@@ -111,22 +119,40 @@ function Sheet() {
           <Link href={`/barangay-id/print/?ids=${ids.join(",")}&per=9`} replace className={`rounded-xl border py-2.5 text-center text-sm font-bold ${per === 9 ? "border-brand bg-brand-light text-brand" : "border-gray-200 bg-white text-gray-600"}`}>9 sa isang A4 (maliit)</Link>
           <Link href={`/barangay-id/print/?ids=${ids.join(",")}&per=4`} replace className={`rounded-xl border py-2.5 text-center text-sm font-bold ${per === 4 ? "border-brand bg-brand-light text-brand" : "border-gray-200 bg-white text-gray-600"}`}>4 sa isang A4 (malaki)</Link>
         </div>
-        <Button full onClick={() => window.print()}><Printer className="h-4 w-4" aria-hidden /> I-print ang {people.length} ID ({pages.length} pahina)</Button>
-        <p className="text-center text-xs text-gray-500">Piliin ang <b>A4</b>, <b>Portrait</b>, at <b>Scale: 100%</b> sa print dialog. Gupitin sa putol-putol na guhit. Ang kulay ay para sa ivory na papel o puting papel.</p>
+        <label className="flex min-h-11 items-center gap-2.5 rounded-xl bg-white px-3 text-sm font-semibold shadow-card">
+          <input type="checkbox" checked={withBack} onChange={(e) => setWithBack(e.target.checked)} className="h-5 w-5 accent-brand" />
+          Isama ang likod ng ID (two-sided / duplex na pag-print)
+        </label>
+        <Button full onClick={() => window.print()}><Printer className="h-4 w-4" aria-hidden /> I-print ang {people.length} ID ({pages.length * (withBack ? 2 : 1)} pahina)</Button>
+        <p className="text-center text-xs text-gray-500">Piliin ang <b>A4</b>, <b>Portrait</b>, at <b>Scale: 100%</b> sa print dialog{withBack ? <>, at <b>Two-sided: long edge</b></> : ""}. Gupitin sa putol-putol na guhit. Ang kulay ay para sa ivory na papel o puting papel.</p>
         <Link href="/admin/#idprint" className="block text-center text-sm font-bold text-brand underline">← Bumalik sa listahan</Link>
       </div>
 
       <div className="id-sheets">
         {pages.map((page, pi) => (
-          <div key={pi} className="id-page" style={{ gridTemplateColumns: `repeat(${per === 9 ? 3 : 2}, ${cell.w}mm)`, gridAutoRows: `${cell.h}mm` }}>
-            {page.map((p) => (
-              <div key={p.uid} className="id-cell" style={{ width: `${cell.w}mm`, height: `${cell.h}mm` }}>
-                <div style={{ width: CARD_W, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-                  <BarangayIdCard idNo={p.idNo} name={p.name} purok={p.purok} birthday={p.birthday} sex={p.sex} civilStatus={p.civilStatus} selfie={p.selfie} verified={p.verified} roleText={p.roleText} sectors={p.sectors} qr={p.qr} signature={captain.image} captainName={captain.name} />
+          <Fragment key={pi}>
+            <div className="id-page" style={{ gridTemplateColumns: `repeat(${cols}, ${cell.w}mm)`, gridAutoRows: `${cell.h}mm` }}>
+              {page.map((p) => (
+                <div key={p.uid} className="id-cell" style={{ width: `${cell.w}mm`, height: `${cell.h}mm` }}>
+                  <div style={{ width: CARD_W, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+                    <BarangayIdCard idNo={p.idNo} name={p.name} purok={p.purok} birthday={p.birthday} sex={p.sex} civilStatus={p.civilStatus} selfie={p.selfie} verified={p.verified} roleText={p.roleText} sectors={p.sectors} qr={p.qr} signature={captain.image} captainName={captain.name} />
+                  </div>
                 </div>
+              ))}
+            </div>
+            {withBack && (
+              <div className="id-page" style={{ gridTemplateColumns: `repeat(${cols}, ${cell.w}mm)`, gridAutoRows: `${cell.h}mm` }}>
+                {page.map((p, i) => (
+                  // Mirror each row: the card in column c of the front goes to column (cols - c) of the back.
+                  <div key={p.uid} className="id-cell" style={{ width: `${cell.w}mm`, height: `${cell.h}mm`, gridColumn: cols - (i % cols), gridRow: Math.floor(i / cols) + 1 }}>
+                    <div style={{ width: CARD_W, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+                      <BarangayIdBack idNo={p.idNo} purok={p.purok} hotlines={hotlines} />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Fragment>
         ))}
       </div>
     </div>
