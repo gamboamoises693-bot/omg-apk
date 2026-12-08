@@ -78,12 +78,19 @@ export function BarangayIdBack({ idNo, purok, hotlines }: { idNo: string; purok:
   );
 }
 
-/** The numbers printed on the back, from Settings (only the ones that are filled in), then 911. */
-export function idHotlines(e: { tanod?: string; healthCenter?: string; bfp?: string } | undefined): IdHotline[] {
+/**
+ * The numbers printed on the back, from Settings (only the ones that are filled in): Tanod, Health Center,
+ * the Cuyapo Municipal Police Station (first number of the "Police" hotline), then 911.
+ */
+export function idHotlines(
+  e: { tanod?: string; healthCenter?: string } | undefined,
+  hotlines: { name: string; numbers: string[] }[] = [],
+): IdHotline[] {
   const list: IdHotline[] = [];
   if (e?.tanod) list.push({ name: "Tanod", number: e.tanod });
   if (e?.healthCenter) list.push({ name: "Health Center", number: e.healthCenter });
-  if (e?.bfp) list.push({ name: "Bumbero (BFP)", number: e.bfp });
+  const police = hotlines.find((h) => /police|pulis|pnp/i.test(h.name) && h.numbers[0]);
+  if (police) list.push({ name: "Cuyapo Police", number: police.numbers[0] });
   list.push({ name: "Nationwide", number: "911" });
   return list;
 }
