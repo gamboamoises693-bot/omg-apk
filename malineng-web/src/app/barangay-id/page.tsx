@@ -102,7 +102,7 @@ function IdCard() {
       {/* The back prints on its own page (page 2), so it can be printed on the other side of the paper. */}
       <p className="no-print mb-2 mt-6 text-center text-xs font-extrabold uppercase tracking-[0.2em] text-gray-500">Likod</p>
       <div className="id-back-page">
-        <BarangayIdBack idNo={idNo} purok={profile.purok} hotlines={idHotlines(settings.emergencyNumbers)} />
+        <BarangayIdBack idNo={idNo} purok={profile.purok} hotlines={idHotlines(settings.emergencyNumbers, settings.hotlines)} />
       </div>
 
       <div className="no-print mx-auto mt-4 max-w-sm space-y-2">

@@ -108,7 +108,7 @@ function Sheet() {
   const cell = per === 9 ? { w: 58, h: 88 } : { w: 90, h: 130 };
   const scale = (cell.w * PX_PER_MM) / CARD_W;
   const cols = per === 9 ? 3 : 2;
-  const hotlines = idHotlines(settings.emergencyNumbers);
+  const hotlines = idHotlines(settings.emergencyNumbers, settings.hotlines);
   const pages: Person[][] = [];
   for (let i = 0; i < people.length; i += per) pages.push(people.slice(i, i + per));
 
