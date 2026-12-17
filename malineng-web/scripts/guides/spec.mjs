@@ -701,6 +701,8 @@ export const GUIDES = [
     steps: [
       { before: [go("/admin/#sektor")], ring: 'button:has-text("Idagdag")',
         tl: "Pindutin ang Idagdag para maglagay ng senior, PWD o solo parent.", en: "Tap Add to put in a senior, a PWD or a solo parent." },
+      { ring: 'button:has-text("Import")',
+        tl: "May listahan na galing sa OSCA? Pindutin ang Import at piliin ang Word (.docx) o CSV na may LAST NAME, FIRST NAME, MIDDLE NAME, OSCA, FSCAP, RRN at BIRTHDATE. Makikita muna ang listahan bago i-save. Hindi dodoble ang nasa registry na.", en: "Have a list from OSCA? Tap Import and choose the Word (.docx) or CSV with LAST NAME, FIRST NAME, MIDDLE NAME, OSCA, FSCAP, RRN and BIRTHDATE. You see the list before saving. People already in the registry are not added twice." },
       { ring: 'input[placeholder*="Pangalan"]',
         tl: "Hanapin ang tao sa pangalan o ID number.", en: "Find a person by name or ID number." },
       { ring: 'button:has-text("CSV")',
