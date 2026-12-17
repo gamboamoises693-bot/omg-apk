@@ -41,6 +41,7 @@ import { RaffleCard } from "@/components/RaffleCard";
 import { AnnouncementRotator } from "@/components/AnnouncementRotator";
 import { HowToButton } from "@/components/HowTo";
 import { HomeIdCard } from "@/components/HomeIdCard";
+import { SeniorAyudaCard } from "@/components/SeniorAyudaCard";
 import { useXmas } from "@/lib/theme";
 import { XmasLights, XmasSnow } from "@/components/Xmas";
 import { useWebAccess } from "@/lib/webAccess";
@@ -226,6 +227,9 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      {/* Senior ayuda (grocery package), only while the officers have it switched on */}
+      <SeniorAyudaCard />
 
       <InstallBanner />
 

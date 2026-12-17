@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { FieldPath, addDoc, collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
-import { Cake, Download, FileUp, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Cake, Download, FileUp, Gift, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useCollection } from "@/lib/useCollection";
 import { usePuroks } from "@/lib/useSettings";
@@ -15,6 +15,8 @@ import type { UserProfile } from "@/lib/types";
 import { Badge, Button, EmptyState, ErrorText, FilterTabs, Input, Modal, Select, Spinner } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { SektorImport } from "./SektorImport";
+import { SeniorAyudaSetup } from "./SeniorAyudaSetup";
+import { ayudaDateLabel, ayudaFor, ayudaVisible, useSeniorAyuda } from "@/lib/seniorAyuda";
 
 const SECTORS = ["Senior", "PWD", "Solo Parent"] as const;
 type Sector = (typeof SECTORS)[number];
@@ -37,6 +39,8 @@ interface SectorMember {
   /** From the OSCA masterlist import. */
   fscap?: string;
   rrn?: string;
+  /** Senior ayuda received, by distribution date: { "2026-12-20": true } */
+  ayuda?: Record<string, boolean>;
 }
 
 const membersCol = collection(db, "sectorMembers");
@@ -169,9 +173,15 @@ export function AdminSektor() {
   const [editing, setEditing] = useState<SectorMember | null>(null);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [ayudaOpen, setAyudaOpen] = useState(false);
+  const { cfg: ayuda } = useSeniorAyuda();
   const quarter = currentQuarter();
 
   const count = (s: Sector) => data.filter((m) => m.sectors.includes(s)).length;
+  // The current senior ayuda (by its date): who it is for and how many already got it.
+  const ayudaOn = !!ayuda.date && ayuda.show;
+  const ayudaList = ayudaOn ? data.filter((m) => ayudaFor(ayuda, m)) : [];
+  const ayudaGot = ayudaList.filter((m) => m.ayuda?.[ayuda.date]).length;
   const list = useMemo(() => {
     const t = search.trim().toLowerCase();
     return data
@@ -208,6 +218,16 @@ export function AdminSektor() {
     try {
       await updateDoc(doc(db, "sectorMembers", m.id), new FieldPath("pension", quarter), paid);
       logActivity("Sektor", `${paid ? "Natanggap" : "Ibinalik sa hindi pa"} ang pensyon ${quarter}: ${m.fullName}`, m.id);
+    } catch (err) {
+      toast(friendlyError(err), "error");
+    }
+  };
+
+  const toggleAyuda = async (m: SectorMember) => {
+    const got = !m.ayuda?.[ayuda.date];
+    try {
+      await updateDoc(doc(db, "sectorMembers", m.id), new FieldPath("ayuda", ayuda.date), got);
+      logActivity("Sektor", `${got ? "Natanggap" : "Ibinalik sa hindi pa"} ang ${ayuda.item} (${ayuda.date}): ${m.fullName}`, m.id);
     } catch (err) {
       toast(friendlyError(err), "error");
     }
@@ -254,6 +274,17 @@ export function AdminSektor() {
         </div>
       )}
 
+      <button onClick={() => setAyudaOpen(true)} className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-card">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-light text-yellow-900"><Gift className="h-5 w-5" aria-hidden /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">Ayuda ng senior sa Home</span>
+          <span className="block truncate text-xs text-gray-600">
+            {ayudaOn ? `${ayuda.item} · ${ayudaDateLabel(ayuda.date)} · Nakatanggap na: ${ayudaGot} / ${ayudaList.length}${ayudaVisible(ayuda) ? "" : " · tapos na (nakatago)"}` : "Naka-off. Pindutin para i-set up."}
+          </span>
+        </span>
+        <span className="text-xs font-bold text-brand">Ayusin</span>
+      </button>
+
       <div className="mb-3 grid grid-cols-3 gap-2">
         <Button variant="gold" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Idagdag</Button>
         <Button variant="outline" onClick={() => setImporting(true)}><FileUp className="h-4 w-4" /> Import</Button>
@@ -292,6 +323,11 @@ export function AdminSektor() {
                     {[m.purok, m.sex, m.sectors.join(", "), m.idNumber ? `ID ${m.idNumber}` : "", m.rrn ? `RRN ${m.rrn}` : "", m.notes, m.userId ? "may account" : ""].filter(Boolean).join(" · ")}
                   </p>
                 </div>
+                {ayudaOn && ayudaFor(ayuda, m) && (
+                  <button onClick={() => toggleAyuda(m)} className="shrink-0" aria-label={`${ayuda.item} ni ${m.fullName}: ${m.ayuda?.[ayuda.date] ? "natanggap na" : "hindi pa"}`}>
+                    <Badge color={m.ayuda?.[ayuda.date] ? "green" : "red"}>{m.ayuda?.[ayuda.date] ? "✓ Ayuda" : "Ayuda: hindi pa"}</Badge>
+                  </button>
+                )}
                 {m.sectors.includes("Senior") && (
                   <button onClick={() => togglePension(m)} className="shrink-0" aria-label={`Pensyon ${quarter} ni ${m.fullName}: ${paid ? "natanggap" : "hindi pa"}`}>
                     <Badge color={paid ? "green" : "gold"}>{paid ? `✓ ${quarter.slice(5)}` : `Hindi pa ${quarter.slice(5)}`}</Badge>
@@ -307,6 +343,9 @@ export function AdminSektor() {
       )}
       <p className="mt-2 text-center text-[0.7rem] text-gray-500">Pindutin ang badge para markahan na natanggap ang pensyon ngayong {quarter}.</p>
 
+      <Modal open={ayudaOpen} onClose={() => setAyudaOpen(false)} title="Ayuda ng senior sa Home">
+        {ayudaOpen && <SeniorAyudaSetup cfg={ayuda} onDone={() => setAyudaOpen(false)} />}
+      </Modal>
       <Modal open={importing} onClose={() => setImporting(false)} title="Mag-import ng Senior">
         {importing && <SektorImport existing={data} onDone={() => setImporting(false)} />}
       </Modal>
