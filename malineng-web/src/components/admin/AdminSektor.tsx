@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { FieldPath, addDoc, collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
-import { Cake, Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Cake, Download, FileUp, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useCollection } from "@/lib/useCollection";
 import { usePuroks } from "@/lib/useSettings";
@@ -14,6 +14,7 @@ import { normalizePhone } from "@/lib/phone";
 import type { UserProfile } from "@/lib/types";
 import { Badge, Button, EmptyState, ErrorText, FilterTabs, Input, Modal, Select, Spinner } from "@/components/ui";
 import { useToast } from "@/components/Toast";
+import { SektorImport } from "./SektorImport";
 
 const SECTORS = ["Senior", "PWD", "Solo Parent"] as const;
 type Sector = (typeof SECTORS)[number];
@@ -31,6 +32,11 @@ interface SectorMember {
   userId: string;
   /** e.g. { "2026-Q4": true } */
   pension?: Record<string, boolean>;
+  /** "Lalaki" / "Babae" */
+  sex?: string;
+  /** From the OSCA masterlist import. */
+  fscap?: string;
+  rrn?: string;
 }
 
 const membersCol = collection(db, "sectorMembers");
@@ -62,6 +68,7 @@ function MemberForm({ existing, users, onDone }: { existing?: SectorMember; user
   const [idNumber, setIdNumber] = useState(existing?.idNumber ?? "");
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [userId, setUserId] = useState(existing?.userId ?? "");
+  const [sex, setSex] = useState(existing?.sex ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -92,6 +99,7 @@ function MemberForm({ existing, users, onDone }: { existing?: SectorMember; user
         idNumber: idNumber.trim().slice(0, 60),
         notes: notes.trim().slice(0, 200),
         userId,
+        sex,
       };
       if (existing) {
         await updateDoc(doc(db, "sectorMembers", existing.id), data);
@@ -133,6 +141,7 @@ function MemberForm({ existing, users, onDone }: { existing?: SectorMember; user
           ))}
         </div>
       </div>
+      <Select label="Kasarian" options={["Lalaki", "Babae"]} placeholder="Piliin" value={sex} onChange={(e) => setSex(e.target.value)} />
       <div className="grid grid-cols-2 gap-2">
         <Input label="Birthday" type="date" max={todayISO()} value={birthday} onChange={(e) => setBirthday(e.target.value)} />
         <Select label="Purok" options={puroks} placeholder="Piliin" value={purok} onChange={(e) => setPurok(e.target.value)} />
@@ -159,6 +168,7 @@ export function AdminSektor() {
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<SectorMember | null>(null);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const quarter = currentQuarter();
 
   const count = (s: Sector) => data.filter((m) => m.sectors.includes(s)).length;
@@ -167,7 +177,7 @@ export function AdminSektor() {
     return data
       .filter((m) => (tab === "Lahat" ? true : m.sectors.includes(tab)))
       .filter((m) => !purokFilter || m.purok === purokFilter)
-      .filter((m) => !t || `${m.fullName} ${m.idNumber} ${m.notes}`.toLowerCase().includes(t))
+      .filter((m) => !t || `${m.fullName} ${m.idNumber} ${m.rrn ?? ""} ${m.notes}`.toLowerCase().includes(t))
       .sort((a, b) => a.purok.localeCompare(b.purok) || a.fullName.localeCompare(b.fullName));
   }, [data, tab, purokFilter, search]);
 
@@ -216,8 +226,8 @@ export function AdminSektor() {
 
   const exportCsv = () =>
     downloadCsv(`sektor-${tab}-${todayISO()}.csv`, [
-      ["Pangalan", "Sektor", "Edad", "Birthday", "Purok", "ID no.", "Contact", `Pensyon ${quarter}`, "Tala"],
-      ...list.map((m) => [m.fullName, m.sectors.join(", "), ageFrom(m.birthday) ?? "", m.birthday, m.purok, m.idNumber, m.contact, m.pension?.[quarter] ? "Oo" : "Hindi pa", m.notes]),
+      ["Pangalan", "Kasarian", "Sektor", "Edad", "Birthday", "Purok", "ID no. (OSCA)", "FSCAP", "RRN", "Contact", `Pensyon ${quarter}`, "Tala"],
+      ...list.map((m) => [m.fullName, m.sex ?? "", m.sectors.join(", "), ageFrom(m.birthday) ?? "", m.birthday, m.purok, m.idNumber, m.fscap ?? "", m.rrn ?? "", m.contact, m.pension?.[quarter] ? "Oo" : "Hindi pa", m.notes]),
     ]);
 
   if (loading) return <Spinner />;
@@ -244,8 +254,9 @@ export function AdminSektor() {
         </div>
       )}
 
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      <div className="mb-3 grid grid-cols-3 gap-2">
         <Button variant="gold" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Idagdag</Button>
+        <Button variant="outline" onClick={() => setImporting(true)}><FileUp className="h-4 w-4" /> Import</Button>
         <Button variant="outline" onClick={exportCsv} disabled={list.length === 0}><Download className="h-4 w-4" /> CSV</Button>
       </div>
 
@@ -278,7 +289,7 @@ export function AdminSektor() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{m.fullName}{age !== null ? ` (${age})` : ""}</p>
                   <p className="truncate text-xs text-gray-500">
-                    {[m.purok, m.sectors.join(", "), m.idNumber ? `ID ${m.idNumber}` : "", m.notes, m.userId ? "may account" : ""].filter(Boolean).join(" · ")}
+                    {[m.purok, m.sex, m.sectors.join(", "), m.idNumber ? `ID ${m.idNumber}` : "", m.rrn ? `RRN ${m.rrn}` : "", m.notes, m.userId ? "may account" : ""].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 {m.sectors.includes("Senior") && (
@@ -296,6 +307,9 @@ export function AdminSektor() {
       )}
       <p className="mt-2 text-center text-[0.7rem] text-gray-500">Pindutin ang badge para markahan na natanggap ang pensyon ngayong {quarter}.</p>
 
+      <Modal open={importing} onClose={() => setImporting(false)} title="Mag-import ng Senior">
+        {importing && <SektorImport existing={data} onDone={() => setImporting(false)} />}
+      </Modal>
       <Modal open={adding} onClose={() => setAdding(false)} title="Idagdag sa registry">
         {adding && <MemberForm users={users.data} onDone={() => setAdding(false)} />}
       </Modal>
