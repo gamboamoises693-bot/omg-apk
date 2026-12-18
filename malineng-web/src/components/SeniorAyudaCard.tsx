@@ -62,10 +62,10 @@ export function SeniorAyudaCard() {
   const time = [timeLabel(cfg.start), timeLabel(cfg.end)].filter(Boolean).join(" – ");
 
   return (
-    <section className="sa-card mt-3" aria-label={`Ayuda para sa senior: ${cfg.item}`}>
+    <section className="sa-card mt-3" aria-label={`Pamaskong Handog ng Barangay: ${cfg.item}`}>
       <div className="sa-inner">
         <div className="flex items-center justify-between gap-2">
-          <span className="sa-kicker flex items-center gap-1.5"><Gift className="h-3.5 w-3.5" aria-hidden /> Ayuda para sa Senior</span>
+          <span className="sa-kicker flex items-center gap-1.5"><Gift className="h-3.5 w-3.5" aria-hidden /> Pamaskong Handog ng Barangay</span>
           <span className={`sa-chip ${phase === "now" ? "sa-chip-now" : phase === "done" ? "sa-chip-done" : ""}`}>{phase === "now" ? "NGAYON NA" : phase === "done" ? "TAPOS NA" : "PAPARATING"}</span>
         </div>
         <p className="mt-1 text-[1.2rem] font-extrabold leading-tight">{cfg.item}</p>
@@ -94,7 +94,7 @@ export function SeniorAyudaCard() {
           <p className="sa-mine">
             {mine.got ? <PackageCheck className="h-5 w-5 shrink-0" aria-hidden /> : <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden />}
             <span>
-              <b>{mine.got ? "Natanggap mo na ang ayuda." : "Kasama ka sa listahan."}</b>
+              <b>{mine.got ? "Natanggap mo na ang Pamaskong Handog." : "Kasama ka sa listahan."}</b>
               {(mine.osca || mine.purok) && <span className="block text-[0.75rem] opacity-80">{[mine.osca ? `OSCA ${mine.osca}` : "", mine.purok].filter(Boolean).join(" · ")}</span>}
             </span>
           </p>

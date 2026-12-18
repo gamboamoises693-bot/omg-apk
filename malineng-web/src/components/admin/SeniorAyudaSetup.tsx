@@ -32,7 +32,7 @@ export function SeniorAyudaSetup({ cfg, onDone }: { cfg: SeniorAyuda; onDone: ()
         bring: f.bring.trim().slice(0, 80),
       };
       await setDoc(doc(db, "settings", "seniorAyuda"), data);
-      logActivity("Sektor", `Ayuda ng senior sa Home: ${data.show ? `naka-on (${data.item}, ${data.date})` : "naka-off"}`);
+      logActivity("Sektor", `Pamaskong Handog sa Home: ${data.show ? `naka-on (${data.item}, ${data.date})` : "naka-off"}`);
       toast("Na-save.");
       onDone();
     } catch (err) {
@@ -84,7 +84,7 @@ export function SeniorAyudaSetup({ cfg, onDone }: { cfg: SeniorAyuda; onDone: ()
       </label>
       <ErrorText>{error}</ErrorText>
       <Button full loading={busy} onClick={save}>I-save</Button>
-      <p className="text-xs text-gray-600">Sa listahan ng senior, pindutin ang badge na <b>“{f.item || "Ayuda"}: hindi pa”</b> kapag nakatanggap na siya. Hiwalay ito sa pensyon.</p>
+      <p className="text-xs text-gray-600">Sa listahan ng senior, pindutin ang badge na <b>“Handog: hindi pa”</b> kapag nakatanggap na siya. Hiwalay ito sa pensyon.</p>
     </div>
   );
 }
