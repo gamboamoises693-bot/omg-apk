@@ -277,7 +277,7 @@ export function AdminSektor() {
       <button onClick={() => setAyudaOpen(true)} className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-card">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-light text-yellow-900"><Gift className="h-5 w-5" aria-hidden /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold">Ayuda ng senior sa Home</span>
+          <span className="block text-sm font-bold">Pamaskong Handog ng Barangay</span>
           <span className="block truncate text-xs text-gray-600">
             {ayudaOn ? `${ayuda.item} · ${ayudaDateLabel(ayuda.date)} · Nakatanggap na: ${ayudaGot} / ${ayudaList.length}${ayudaVisible(ayuda) ? "" : " · tapos na (nakatago)"}` : "Naka-off. Pindutin para i-set up."}
           </span>
@@ -324,8 +324,8 @@ export function AdminSektor() {
                   </p>
                 </div>
                 {ayudaOn && ayudaFor(ayuda, m) && (
-                  <button onClick={() => toggleAyuda(m)} className="shrink-0" aria-label={`${ayuda.item} ni ${m.fullName}: ${m.ayuda?.[ayuda.date] ? "natanggap na" : "hindi pa"}`}>
-                    <Badge color={m.ayuda?.[ayuda.date] ? "green" : "red"}>{m.ayuda?.[ayuda.date] ? "✓ Ayuda" : "Ayuda: hindi pa"}</Badge>
+                  <button onClick={() => toggleAyuda(m)} className="shrink-0" aria-label={`Pamaskong Handog (${ayuda.item}) ni ${m.fullName}: ${m.ayuda?.[ayuda.date] ? "natanggap na" : "hindi pa"}`}>
+                    <Badge color={m.ayuda?.[ayuda.date] ? "green" : "red"}>{m.ayuda?.[ayuda.date] ? "✓ Handog" : "Handog: hindi pa"}</Badge>
                   </button>
                 )}
                 {m.sectors.includes("Senior") && (
@@ -343,7 +343,7 @@ export function AdminSektor() {
       )}
       <p className="mt-2 text-center text-[0.7rem] text-gray-500">Pindutin ang badge para markahan na natanggap ang pensyon ngayong {quarter}.</p>
 
-      <Modal open={ayudaOpen} onClose={() => setAyudaOpen(false)} title="Ayuda ng senior sa Home">
+      <Modal open={ayudaOpen} onClose={() => setAyudaOpen(false)} title="Pamaskong Handog ng Barangay">
         {ayudaOpen && <SeniorAyudaSetup cfg={ayuda} onDone={() => setAyudaOpen(false)} />}
       </Modal>
       <Modal open={importing} onClose={() => setImporting(false)} title="Mag-import ng Senior">

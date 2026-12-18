@@ -228,7 +228,7 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* Senior ayuda (grocery package), only while the officers have it switched on */}
+      {/* Pamaskong Handog for seniors (grocery package), only while the officers have it switched on */}
       <SeniorAyudaCard />
 
       <InstallBanner />

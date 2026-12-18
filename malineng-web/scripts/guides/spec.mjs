@@ -701,8 +701,8 @@ export const GUIDES = [
     steps: [
       { before: [go("/admin/#sektor")], ring: 'button:has-text("Idagdag")',
         tl: "Pindutin ang Idagdag para maglagay ng senior, PWD o solo parent.", en: "Tap Add to put in a senior, a PWD or a solo parent." },
-      { ring: 'button:has-text("Ayuda ng senior sa Home")',
-        tl: "May ayuda para sa senior (hal. grocery package)? Pindutin ito, i-on ang Ipakita sa Home, at ilagay ang petsa, oras, lugar at dadalhin. Lalabas ito sa Home na may countdown. Sa listahan, pindutin ang badge na Ayuda: hindi pa kapag nakatanggap na ang senior.", en: "Giving ayuda to seniors (e.g. a grocery package)? Tap this, switch on Show on Home, and fill in the date, time, place and what to bring. It shows on Home with a countdown. In the list, tap the badge Ayuda: hindi pa once a senior has received it." },
+      { ring: 'button:has-text("Pamaskong Handog ng Barangay")',
+        tl: "May Pamaskong Handog para sa senior (hal. grocery package)? Pindutin ito, i-on ang Ipakita sa Home, at ilagay ang petsa, oras, lugar at dadalhin. Lalabas ito sa Home na may countdown. Sa listahan, pindutin ang badge na Handog: hindi pa kapag nakatanggap na ang senior.", en: "Giving the Christmas gift (Pamaskong Handog) to seniors, e.g. a grocery package? Tap this, switch on Show on Home, and fill in the date, time, place and what to bring. It shows on Home with a countdown. In the list, tap the badge Handog: hindi pa once a senior has received it." },
       { ring: 'button:has-text("Import")',
         tl: "May listahan na galing sa OSCA? Pindutin ang Import at piliin ang Word (.docx) o CSV na may LAST NAME, FIRST NAME, MIDDLE NAME, OSCA, FSCAP, RRN at BIRTHDATE. Makikita muna ang listahan bago i-save. Hindi dodoble ang nasa registry na.", en: "Have a list from OSCA? Tap Import and choose the Word (.docx) or CSV with LAST NAME, FIRST NAME, MIDDLE NAME, OSCA, FSCAP, RRN and BIRTHDATE. You see the list before saving. People already in the registry are not added twice." },
       { ring: 'input[placeholder*="Pangalan"]',
