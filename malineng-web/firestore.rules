@@ -580,6 +580,10 @@ service cloud.firestore {
         && incoming().keys().hasOnly(['uid', 'fullName', 'purok', 'birthday', 'contact', 'email', 'selfie', 'status', 'submittedAt'])
         && incoming().uid == uid
         && incoming().status == 'pending'
+        // Purok, contact and birthday must be filled in (Google sign-in starts without them).
+        && incoming().purok is string && incoming().purok.size() > 0
+        && incoming().contact is string && incoming().contact.size() > 0
+        && incoming().birthday is string && incoming().birthday.size() > 0
         && incoming().selfie is string && incoming().selfie.size() < 400000
         && incoming().submittedAt == request.time;
       // At the Barangay Hall the staff verifies the person face to face and may take the selfie for the ID.

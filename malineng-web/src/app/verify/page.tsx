@@ -6,7 +6,7 @@ import { verifiedSetAdd, verifiedSetRef } from "@/lib/verified";
 import { useEffect, useRef, useState } from "react";
 import { doc, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { makeFaceThumb } from "@/lib/faceThumb";
-import { BadgeCheck, Camera, Clock, RotateCcw, XCircle } from "lucide-react";
+import { BadgeCheck, Camera, ClipboardList, Clock, RotateCcw, XCircle } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { compressToDataUrl } from "@/lib/upload";
@@ -15,6 +15,7 @@ import { friendlyError, timeAgo } from "@/lib/format";
 import { Button, Card, ErrorText, LinkButton, PageHeader, Spinner } from "@/components/ui";
 import { LoginGate } from "@/components/LoginGate";
 import { useToast } from "@/components/Toast";
+import { listLabels, missingDetails } from "@/lib/profileComplete";
 
 function SelfieStep() {
   const { user, profile, verification, isStaff, isSuperAdmin } = useAuth();
@@ -57,6 +58,22 @@ function SelfieStep() {
     );
   }
 
+  // No selfie until purok, contact and birthday are filled in: the Barangay checks the face against them.
+  const missing = missingDetails(profile);
+  if (missing.length > 0) {
+    return (
+      <Card className="space-y-3 text-center">
+        <ClipboardList className="mx-auto h-12 w-12 text-yellow-600" />
+        <p className="text-lg font-bold">Kumpletuhin muna ang detalye mo</p>
+        <p className="text-sm text-gray-600">
+          Kulang pa ang <b>{listLabels(missing)}</b>. Kailangan ito para makita ng Barangay na ikaw talaga ang may-ari ng account bago ka mag-selfie.
+        </p>
+        <LinkButton href="/account" full>Kumpletuhin ang detalye</LinkButton>
+        <LinkButton href="/" variant="ghost" full>Mamaya na lang</LinkButton>
+      </Card>
+    );
+  }
+
   const pick = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -68,6 +85,7 @@ function SelfieStep() {
 
   const submit = async () => {
     if (!user || !selfie) return;
+    if (missingDetails(profile).length > 0) return setError("Kumpletuhin muna ang purok, contact at birthday sa Account.");
     if (!consent) return setError("Kailangan ang pagpayag mo bago ipadala.");
     setBusy(true);
     setError("");
