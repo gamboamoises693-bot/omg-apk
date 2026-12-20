@@ -185,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isVerified: isStaff || verifiedFlag,
       isSuspended: profile?.suspended === true,
       verification,
-      needsProfile: !!user && !!profile && (!profile.purok || !profile.contact),
+      needsProfile: !!user && !!profile && (!profile.purok || !profile.contact || !profile.birthday),
       logout,
     };
   }, [user, profile, loading, verifiedFlag, verification, logout]);

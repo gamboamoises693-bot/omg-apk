@@ -46,6 +46,7 @@ export default function RegisterPage() {
     if (form.fullName.trim().length < 3) return setError("Ilagay ang buong pangalan.");
     if (!form.purok) return setError("Pumili ng Purok.");
     if (!contact) return setError("Mali ang contact number. Halimbawa: 09171234567");
+    if (!form.birthday) return setError("Ilagay ang birthday mo.");
     if (form.password.length < 8) return setError("Ang password ay dapat 8 characters pataas.");
 
     setLoading(true);

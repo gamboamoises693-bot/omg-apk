@@ -10,6 +10,7 @@ import { useCollection } from "@/lib/useCollection";
 import { logActivity } from "@/lib/activity";
 import { refreshPublicStatsQuietly } from "@/lib/stats";
 import { REJECT_REASONS } from "@/lib/constants";
+import { listLabels, missingDetails } from "@/lib/profileComplete";
 import { formatDate, friendlyError, telHref, timeAgo, tsToMillis } from "@/lib/format";
 import type { Verification, VerificationStatus } from "@/lib/types";
 import { Badge, Button, EmptyState, FilterTabs, Modal, Select, Spinner } from "@/components/ui";
@@ -36,7 +37,9 @@ function age(birthday: string): string {
 function Review({ v, onClose }: { v: Verification; onClose: () => void }) {
   const { user, profile } = useAuth();
   const toast = useToast();
-  const [reason, setReason] = useState<string>(REJECT_REASONS[0]);
+  // Sent before details were required (e.g. a Google sign-in): it cannot be verified until they are complete.
+  const missing = missingDetails(v);
+  const [reason, setReason] = useState<string>(missing.length > 0 ? REJECT_REASONS[1] : REJECT_REASONS[0]);
   const [busy, setBusy] = useState(false);
 
   /** Keeps verifications/{uid} (private) and verifiedUsers/{uid} (public badge flag) in sync. */
@@ -89,7 +92,12 @@ function Review({ v, onClose }: { v: Verification; onClose: () => void }) {
       <ChatWithButton uid={v.uid} name={v.fullName} />
       <p className="text-xs text-gray-500">Tingnan kung kilala mo ang tao at kung tugma ang edad at purok. Kapag hindi sigurado, tawagan muna.</p>
 
-      {v.status !== "verified" && (
+      {missing.length > 0 && v.status !== "verified" && (
+        <p className="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-900">
+          <b>Kulang ang detalye:</b> {listLabels(missing)}. Hindi pa ito ma-verify. I-reject na may dahilang &ldquo;Kulang ang detalye&rdquo; para makumpleto niya sa Account at magpadala ulit.
+        </p>
+      )}
+      {v.status !== "verified" && missing.length === 0 && (
         <Button full loading={busy} onClick={() => decide("verified")}><BadgeCheck className="h-4 w-4" /> I-verify</Button>
       )}
       {v.status !== "rejected" && (

@@ -58,7 +58,7 @@ function ProfileForm() {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!user || !profile || pending) return;
-    if (!form.fullName.trim() || !form.purok || !form.contact.trim()) return setError("Kailangan ang pangalan, purok at contact.");
+    if (!form.fullName.trim() || !form.purok || !form.contact.trim() || !form.birthday) return setError("Kailangan ang pangalan, purok, contact at birthday.");
     const contact = normalizePhone(form.contact);
     if (!contact) return setError("Mali ang contact number. Halimbawa: 09171234567");
     const next: Identity = { fullName: form.fullName.trim().slice(0, 120), purok: form.purok, contact, birthday: form.birthday, sex: form.sex, civilStatus: form.civilStatus };
@@ -109,14 +109,14 @@ function ProfileForm() {
 
   return (
     <Card>
-      {needsProfile && <p className="mb-3 rounded-xl bg-gold-light p-3 font-semibold text-yellow-900">Pakikumpleto ang profile mo (Purok at Contact) para magamit ang lahat ng features.</p>}
+      {needsProfile && <p className="mb-3 rounded-xl bg-gold-light p-3 font-semibold text-yellow-900">Pakikumpleto ang profile mo (Purok, Contact at Birthday) para ma-verify at magamit ang lahat ng features.</p>}
       {change && <ChangeBanner change={change} onClear={clearChange} />}
       <form onSubmit={handleSave} className="space-y-4">
         <fieldset disabled={pending} className="space-y-4 disabled:opacity-60">
           <Input label="Buong Pangalan" value={form.fullName} onChange={update("fullName")} required />
           <Select label="Purok" options={puroks} placeholder="-- Pumili --" value={form.purok} onChange={update("purok")} required />
           <Input label="Contact Number" type="tel" inputMode="tel" value={form.contact} onChange={update("contact")} required hint="Isang numero = isang account" />
-          <Input label="Birthday" type="date" value={form.birthday} onChange={update("birthday")} />
+          <Input label="Birthday" type="date" value={form.birthday} onChange={update("birthday")} required />
           <div className="grid grid-cols-2 gap-2">
             <Select label="Kasarian" options={SEX_OPTIONS} placeholder="-- Pumili --" value={form.sex} onChange={update("sex")} />
             <Select label="Civil status" options={CIVIL_STATUS_OPTIONS} placeholder="-- Pumili --" value={form.civilStatus} onChange={update("civilStatus")} />

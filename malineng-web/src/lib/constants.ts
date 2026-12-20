@@ -56,6 +56,7 @@ export const CIVIL_STATUS_OPTIONS = ["Single", "Kasal", "Biyudo/Biyuda", "Hiwala
 
 export const REJECT_REASONS = [
   "Malabo o madilim ang litrato",
+  "Kulang ang detalye (purok, contact o birthday)",
   "Hindi kita ang buong mukha",
   "Hindi tugma sa impormasyon ng profile",
   "Duplicate na account",
