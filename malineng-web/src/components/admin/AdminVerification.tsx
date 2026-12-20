@@ -2,7 +2,7 @@
 
 import { ensureVerifiedSet, verifiedSetAdd, verifiedSetRef, verifiedSetRemove } from "@/lib/verified";
 import { useEffect, useMemo, useState } from "react";
-import { collection, doc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { BadgeCheck, Phone, XCircle } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
@@ -37,10 +37,27 @@ function age(birthday: string): string {
 function Review({ v, onClose }: { v: Verification; onClose: () => void }) {
   const { user, profile } = useAuth();
   const toast = useToast();
-  // Sent before details were required (e.g. a Google sign-in): it cannot be verified until they are complete.
-  const missing = missingDetails(v);
-  const [reason, setReason] = useState<string>(missing.length > 0 ? REJECT_REASONS[1] : REJECT_REASONS[0]);
+  const [reason, setReason] = useState<string>(REJECT_REASONS[0]);
   const [busy, setBusy] = useState(false);
+  // The details as they are NOW on the profile: the copy in the verification is from when the selfie was sent,
+  // so a resident who completed the profile afterwards (e.g. a Google sign-in) is checked against the new details.
+  const [current, setCurrent] = useState<Pick<Verification, "fullName" | "purok" | "birthday" | "contact"> | null>(null);
+  useEffect(() => {
+    getDoc(doc(db, "users", v.uid))
+      .then((s) => {
+        if (!s.exists()) return setCurrent(null);
+        const d = s.data();
+        setCurrent({ fullName: d.fullName ?? "", purok: d.purok ?? "", birthday: d.birthday ?? "", contact: d.contact ?? "" });
+      })
+      .catch(() => setCurrent(null));
+  }, [v.uid]);
+  const shown = current ?? v;
+  const missing = missingDetails(shown);
+  const stale = !!current && (["fullName", "purok", "birthday", "contact"] as const).some((k) => (v[k] ?? "") !== current[k]);
+  useEffect(() => {
+    if (missing.length > 0) setReason(REJECT_REASONS[1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missing.length]);
 
   /** Keeps verifications/{uid} (private) and verifiedUsers/{uid} (public badge flag) in sync. */
   const decide = async (status: "verified" | "rejected") => {
@@ -54,14 +71,16 @@ function Review({ v, onClose }: { v: Verification; onClose: () => void }) {
         reviewedBy: user.uid,
         reviewedByName: profile.fullName,
         reviewedAt: serverTimestamp(),
+        // Verified with the profile's current details (the rules check that they match the profile).
+        ...(status === "verified" && stale && current ? current : {}),
       });
       const flag = doc(db, "verifiedUsers", v.uid);
-      if (status === "verified") batch.set(flag, { name: v.fullName, verifiedAt: serverTimestamp(), verifiedBy: profile.fullName });
+      if (status === "verified") batch.set(flag, { name: shown.fullName, verifiedAt: serverTimestamp(), verifiedBy: profile.fullName });
       else batch.delete(flag);
       batch.set(verifiedSetRef(), status === "verified" ? verifiedSetAdd(v.uid) : verifiedSetRemove(v.uid), { merge: true });
       await batch.commit();
       refreshPublicStatsQuietly();
-      logActivity("Verification", status === "verified" ? `Nag-verify ng account ni ${v.fullName} (${v.purok})` : `Nag-reject ng selfie ni ${v.fullName}: ${reason}`, v.uid);
+      logActivity("Verification", status === "verified" ? `Nag-verify ng account ni ${shown.fullName} (${shown.purok})` : `Nag-reject ng selfie ni ${v.fullName}: ${reason}`, v.uid);
       toast(status === "verified" ? `Na-verify si ${v.fullName}.` : `Na-reject. Makikita ni ${v.fullName} ang dahilan.`);
       onClose();
     } catch (err) {
@@ -76,16 +95,17 @@ function Review({ v, onClose }: { v: Verification; onClose: () => void }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={v.selfie} alt={`Selfie ni ${v.fullName}`} className="mx-auto aspect-[3/4] w-full max-w-[15rem] rounded-2xl object-cover" />
       <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-gray-500">Pangalan</dt><dd className="font-semibold">{v.fullName}</dd>
-        <dt className="text-gray-500">Purok</dt><dd className="font-semibold">{v.purok || "—"}</dd>
-        <dt className="text-gray-500">Birthday</dt><dd className="font-semibold">{v.birthday ? `${formatDate(v.birthday)}${age(v.birthday)}` : "—"}</dd>
-        <dt className="text-gray-500">Contact</dt><dd className="font-semibold">{v.contact || "—"}</dd>
+        <dt className="text-gray-500">Pangalan</dt><dd className="font-semibold">{shown.fullName}</dd>
+        <dt className="text-gray-500">Purok</dt><dd className="font-semibold">{shown.purok || "—"}</dd>
+        <dt className="text-gray-500">Birthday</dt><dd className="font-semibold">{shown.birthday ? `${formatDate(shown.birthday)}${age(shown.birthday)}` : "—"}</dd>
+        <dt className="text-gray-500">Contact</dt><dd className="font-semibold">{shown.contact || "—"}</dd>
         <dt className="text-gray-500">Email</dt><dd className="break-all font-semibold">{v.email || "—"}</dd>
         <dt className="text-gray-500">Ipinadala</dt><dd>{timeAgo(v.submittedAt)}</dd>
         {v.reviewedByName && (<><dt className="text-gray-500">Sinuri ni</dt><dd>{v.reviewedByName} · {timeAgo(v.reviewedAt)}</dd></>)}
       </dl>
-      {v.contact && (
-        <a href={telHref(v.contact)} className="flex items-center justify-center gap-2 rounded-xl bg-brand-light py-2.5 text-sm font-bold text-brand">
+      {stale && <p className="text-xs text-gray-500">Ito ang detalye sa profile niya ngayon (binago pagkatapos ng selfie).</p>}
+      {shown.contact && (
+        <a href={telHref(shown.contact)} className="flex items-center justify-center gap-2 rounded-xl bg-brand-light py-2.5 text-sm font-bold text-brand">
           <Phone className="h-4 w-4" /> Tawagan para makumpirma
         </a>
       )}

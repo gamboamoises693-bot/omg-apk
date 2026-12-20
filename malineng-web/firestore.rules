@@ -606,6 +606,16 @@ service cloud.firestore {
         && (existing().uid != request.auth.uid || isSuperAdmin())
         && changedOnly(['status', 'reason', 'reviewedBy', 'reviewedByName', 'reviewedAt'])
         && incoming().status in ['pending', 'verified', 'rejected'];
+      // Verifying with the profile's current details (they were completed after the selfie was sent).
+      allow update: if canDo('verification')
+        && (existing().uid != request.auth.uid || isSuperAdmin())
+        && changedOnly(['status', 'reason', 'reviewedBy', 'reviewedByName', 'reviewedAt', 'fullName', 'purok', 'birthday', 'contact'])
+        && incoming().status == 'verified'
+        && incoming().fullName == get(/databases/$(database)/documents/users/$(uid)).data.get('fullName', '')
+        && incoming().purok == get(/databases/$(database)/documents/users/$(uid)).data.get('purok', '')
+        && incoming().birthday == get(/databases/$(database)/documents/users/$(uid)).data.get('birthday', '')
+        && incoming().contact == get(/databases/$(database)/documents/users/$(uid)).data.get('contact', '')
+        && incoming().purok.size() > 0 && incoming().birthday.size() > 0 && incoming().contact.size() > 0;
       // After an approved profile change, the details printed with the selfie follow the profile.
       allow update: if canDo('verification')
         && changedOnly(['fullName', 'purok', 'birthday', 'contact'])
