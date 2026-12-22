@@ -28,6 +28,7 @@ import { useToast } from "@/components/Toast";
 import { FIELD_LABEL, changedFields, identityOf, useMyProfileChange, type Identity, type ProfileChange } from "@/lib/profileChange";
 import { PHONE_TAKEN_MESSAGE, claimPhoneInBatch, normalizePhone, phoneOwner, releasePhone } from "@/lib/phone";
 import { Avatar } from "@/components/Avatar";
+import { GOOGLE_CREATED_KEY, GoogleNoAccount, isGoogleOnly } from "@/components/GoogleNoAccount";
 import { compressToDataUrl } from "@/lib/upload";
 
 const STATUS_BADGE = {
@@ -498,13 +499,30 @@ function AccountContent() {
   const { user, profile, isAdmin, isStaff, canBotika, isVerified, isSuspended, logout, loading } = useAuth();
   const toast = useToast();
 
+  // A Google login without a profile chooses first (no silent second account).
+  const askGoogle = !loading && !!user && !profile && isGoogleOnly(user);
+
   // Safety net: logged in but users/{uid} missing (e.g. write failed during signup).
   useEffect(() => {
-    if (!loading && user && !profile) {
+    if (!loading && user && !profile && !isGoogleOnly(user)) {
       ensureUserDoc(user).catch((err) => toast(friendlyError(err), "error"));
     }
   }, [loading, user, profile, toast]);
 
+  // Log a new Google account once its profile is live (logActivity needs the profile).
+  useEffect(() => {
+    if (!profile) return;
+    try {
+      const email = sessionStorage.getItem(GOOGLE_CREATED_KEY);
+      if (email === null) return;
+      sessionStorage.removeItem(GOOGLE_CREATED_KEY);
+      logActivity("Account", `Gumawa ng bagong account gamit ang Google${email ? ` (${email})` : ""}`, profile.uid);
+    } catch {
+      /* storage blocked: nothing to log */
+    }
+  }, [profile]);
+
+  if (askGoogle && user) return <GoogleNoAccount user={user} />;
   if (!profile) return <Spinner label="Inihahanda ang account..." />;
 
   return (

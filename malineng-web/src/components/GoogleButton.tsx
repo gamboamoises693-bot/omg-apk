@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { getRedirectResult, signInWithPopup, signInWithRedirect } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
-import { ensureUserDoc } from "@/context/AuthContext";
 import { friendlyError } from "@/lib/format";
 import { Button } from "./ui";
 
@@ -15,10 +14,8 @@ export function GoogleButton({ onSuccess, onError }: { onSuccess: () => void; on
   useEffect(() => {
     getRedirectResult(auth)
       .then(async (result) => {
-        if (result?.user) {
-          await ensureUserDoc(result.user);
-          onSuccess();
-        }
+        // No profile is made here: the Account page asks first when this Google account has none.
+        if (result?.user) onSuccess();
       })
       .catch((err) => onError(friendlyError(err)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -27,8 +24,7 @@ export function GoogleButton({ onSuccess, onError }: { onSuccess: () => void; on
   const handleClick = async () => {
     setLoading(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      await ensureUserDoc(result.user);
+      await signInWithPopup(auth, googleProvider);
       onSuccess();
     } catch (err) {
       const code = (err as { code?: string }).code;
