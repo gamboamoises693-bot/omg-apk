@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { collection, deleteDoc, doc, updateDoc, writeBatch } from "firebase/firestore";
-import { Receipt, Trash2 } from "lucide-react";
+import { Award, Receipt, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
@@ -242,6 +242,12 @@ function Sponsors({ list }: { list: Sponsor[] }) {
               patch(s, { link: fixed }, `${fixed ? "Nilagyan" : "Inalis ang"} link ang sponsor: ${s.name}`);
             }}
           />
+          <Link
+            href={s.donationId ? `/raffle/sertipiko/?id=${s.donationId}` : `/raffle/sertipiko/?sponsor=${s.id}`}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-gold-light py-2.5 text-sm font-extrabold text-brand-deep"
+          >
+            <Award className="h-4 w-4" aria-hidden /> I-print ang Certificate of Appreciation
+          </Link>
           <div className="grid grid-cols-3 gap-2">
             <Button variant="outline" onClick={() => patch(s, { tier: s.tier === "main" ? "reg" : "main" }, `Binago ang antas ng sponsor: ${s.name}`)}>{s.tier === "main" ? "Gawing karaniwan" : "Gawing pangunahin"}</Button>
             <Button variant="outline" onClick={() => patch(s, { show: !s.show }, `${s.show ? "Itinago" : "Ipinakita"} ang sponsor: ${s.name}`)}>{s.show ? "Itago" : "Ipakita"}</Button>
