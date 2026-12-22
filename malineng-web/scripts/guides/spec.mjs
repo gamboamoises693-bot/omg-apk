@@ -535,6 +535,8 @@ export const GUIDES = [
         tl: "Kapag Natanggap na ang donasyon, pindutin ang Certificate of Appreciation at i-print (A4 na pahalang) kasama ng resibo. Piliin ang puting papel o ivory na papel.", en: "Once the donation is Received, tap Certificate of Appreciation and print it (A4 landscape) with the receipt. Choose white paper or ivory paper." },
       { ring: 'button:has-text("Mga sponsor")',
         tl: "Sa Mga sponsor makikita at maaayos ang listahan ng sponsor na nakikita ng lahat.", en: "Under Sponsors you can see and manage the sponsor list everyone sees." },
+      { before: [click('button:has-text("Mga sponsor")')], ring: 'a:has-text("I-print ang Certificate of Appreciation")',
+        tl: "Bawat sponsor ay may I-print ang Certificate of Appreciation, pati ang mga idinagdag nang mano-mano. Pindutin ito, piliin ang kulay at papel, at i-print (A4 na pahalang).", en: "Every sponsor has Print the Certificate of Appreciation, including those added by hand. Tap it, choose the color and paper, and print (A4 landscape)." },
     ],
   },
   {

@@ -75,8 +75,26 @@ function Verify({ id }: { id: string }) {
   );
 }
 
-function Certificate({ id }: { id: string }) {
-  const { user } = useAuth();
+/**
+ * A sponsor added by hand on the sponsor list has no donation (and no receipt).
+ * Its certificate is built from the public sponsor record; only admins of the donations section print it.
+ */
+function sponsorAsDonation(id: string, s: Record<string, unknown>): Donation {
+  return {
+    id,
+    name: String(s.name ?? ""),
+    what: String(s.what ?? ""),
+    amount: Number(s.amount) || 0,
+    anon: false,
+    status: "received",
+    receivedAt: s.createdAt,
+    receiptNo: "",
+  } as unknown as Donation;
+}
+
+function Certificate({ id, sponsor = false }: { id: string; sponsor?: boolean }) {
+  const { user, isAdmin, isSuperAdmin, adminAccess } = useAuth();
+  const canSponsor = isSuperAdmin || (isAdmin && (!adminAccess || adminAccess.includes("rafflepledge")));
   const { settings } = useSettings();
   const [d, setD] = useState<Donation | null | undefined>(undefined);
   const [theme, setTheme] = useState<CertificateTheme>("ivory");
@@ -89,10 +107,17 @@ function Certificate({ id }: { id: string }) {
 
   useEffect(() => {
     if (!id || !user) return;
+    if (sponsor) {
+      if (!canSponsor) return setD(null);
+      getDoc(doc(db, "raffleSponsors", id))
+        .then((s) => setD(s.exists() ? sponsorAsDonation(s.id, s.data()) : null))
+        .catch(() => setD(null));
+      return;
+    }
     getDoc(doc(db, "raffleDonations", id))
       .then((s) => setD(s.exists() ? ({ id: s.id, ...s.data() } as Donation) : null))
       .catch(() => setD(null));
-  }, [id, user]);
+  }, [id, user, sponsor, canSponsor]);
 
   // Fit the sheet to the screen (the printed copy ignores this and prints at full size).
   useLayoutEffect(() => {
@@ -161,7 +186,11 @@ function Certificate({ id }: { id: string }) {
       </div>
 
       <div className="no-print grid grid-cols-2 gap-2">
-        <Link href={`/raffle/resibo/?id=${d.id}`} className="rounded-xl border border-gray-200 bg-white py-2.5 text-center text-sm font-bold text-brand">Bumalik sa resibo</Link>
+        {sponsor ? (
+          <Link href="/admin/#rafflepledge" className="rounded-xl border border-gray-200 bg-white py-2.5 text-center text-sm font-bold text-brand">Bumalik sa sponsor</Link>
+        ) : (
+          <Link href={`/raffle/resibo/?id=${d.id}`} className="rounded-xl border border-gray-200 bg-white py-2.5 text-center text-sm font-bold text-brand">Bumalik sa resibo</Link>
+        )}
         <button onClick={() => window.print()} className="flex items-center justify-center gap-1.5 rounded-xl bg-brand py-2.5 text-sm font-bold text-white"><Printer className="h-4 w-4" aria-hidden /> I-print o i-save (A4)</button>
       </div>
       <p className="no-print text-center text-xs text-gray-500">Piliin ang <b>A4</b> at <b>Landscape</b> (pahalang) sa print dialog, at <b>Margins: None</b>. Pwede ring i-save bilang PDF.</p>
@@ -226,7 +255,7 @@ function Inner() {
   if (p.get("v") === "1") return <Verify id={id} />;
   return (
     <LoginGate message="Mag-login para makita ang sertipiko mo.">
-      <Certificate id={id} />
+      {p.get("sponsor") ? <Certificate id={p.get("sponsor") ?? ""} sponsor /> : <Certificate id={id} />}
     </LoginGate>
   );
 }
