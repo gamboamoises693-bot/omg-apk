@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCollection } from "@/lib/useCollection";
 import { logActivity } from "@/lib/activity";
 import { formatPeso, friendlyError, sortNewest, timeAgo } from "@/lib/format";
-import { DONATION_STATUS_LABEL, markReceived, normalizeLink, type Donation, type Sponsor } from "@/lib/raffleDonations";
+import { DONATION_STATUS_LABEL, markReceived, newReceiptNo, normalizeLink, type Donation, type Sponsor } from "@/lib/raffleDonations";
 import { Badge, Button, Card, EmptyState, FilterTabs, Input, Spinner } from "@/components/ui";
 import { LogoPicker } from "@/components/LogoPicker";
 import { useToast } from "@/components/Toast";
@@ -186,7 +186,7 @@ function Sponsors({ list }: { list: Sponsor[] }) {
     if (link.trim() && !fixed) return toast("Hindi tama ang link. Gamitin ang Facebook page o website (hal. facebook.com/pangalan).", "error");
     setBusy(true);
     try {
-      await setDoc(doc(collection(db, "raffleSponsors")), { name: name.trim().slice(0, 120), what: what.trim().slice(0, 120), amount: Math.max(0, Math.round(Number(amount) || 0)), tier: "reg", show: true, ...(logo ? { logo } : {}), ...(fixed ? { link: fixed } : {}), createdAt: serverTimestamp() });
+      await setDoc(doc(collection(db, "raffleSponsors")), { receiptNo: newReceiptNo(), name: name.trim().slice(0, 120), what: what.trim().slice(0, 120), amount: Math.max(0, Math.round(Number(amount) || 0)), tier: "reg", show: true, ...(logo ? { logo } : {}), ...(fixed ? { link: fixed } : {}), createdAt: serverTimestamp() });
       logActivity("Raffle", `Nagdagdag ng sponsor: ${name.trim()}`);
       setName("");
       setWhat("");

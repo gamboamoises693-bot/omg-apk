@@ -625,6 +625,8 @@ export const GUIDES = [
         tl: "I-on para ipakita ang raffle sa lahat. I-off para itago ito.", en: "Turn on to show the raffle to everyone. Turn off to hide it." },
       { ring: 'label:has-text("Simula")',
         tl: "Itakda ang simula, ang cutoff ng entries at ang oras ng bunutan.", en: "Set the start, the entry cutoff and the time of the draw." },
+      { ring: 'label:has-text("Pinakabatang edad na kasali")',
+        tl: "Naka-on ang Isang panalo lang bawat tao: ang nabunot na (pati reserba) ay hindi na kasali sa susunod na round. Sa Pinakabatang edad na kasali, piliin ang 18+ para hindi kasali ang wala pang 18 taong gulang sa araw ng bunutan.", en: "One win per person is on: anyone drawn (reserves too) is out of the later rounds. Under Youngest age that may join, choose 18+ so people under 18 on draw day are not included." },
       { ring: 'button:has-text("I-save ang setup")',
         tl: "Ilagay ang mga round at premyo, tapos pindutin ang I-save ang setup.", en: "Add the rounds and prizes, then tap Save setup." },
       { ring: 'button:has-text("Isama ang lahat ng verified")',

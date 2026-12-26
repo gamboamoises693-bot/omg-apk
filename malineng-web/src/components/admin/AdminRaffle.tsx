@@ -10,6 +10,7 @@ import { friendlyError } from "@/lib/format";
 import { verifiedSetRef } from "@/lib/verified";
 import {
   CODE_RE,
+  DEFAULT_MIN_AGE,
   DEFAULT_RESERVES,
   DEFAULT_START_ISO,
   MAX_RESERVES,
@@ -17,7 +18,9 @@ import {
   MAX_WINNERS,
   formatWhen,
   maskName,
+  minAgeOf,
   newCode,
+  oldEnough,
   roundsOf,
   useNow,
   useRaffle,
@@ -86,6 +89,7 @@ export function AdminRaffle() {
   const [drawAt, setDrawAt] = useState("");
   const [rounds, setRounds] = useState<RaffleRoundCfg[]>(blankRounds());
   const [onePer, setOnePer] = useState(true);
+  const [minAge, setMinAge] = useState(DEFAULT_MIN_AGE);
   const [reserves, setReserves] = useState(DEFAULT_RESERVES);
   const [loadedForm, setLoadedForm] = useState(false);
   const [count, setCount] = useState<number | null>(null);
@@ -104,6 +108,7 @@ export function AdminRaffle() {
     const saved = roundsOf(config);
     setRounds(saved.length ? saved : blankRounds());
     setOnePer(config?.onePerPerson !== false);
+    setMinAge(minAgeOf(config));
     setReserves(Math.min(MAX_RESERVES, Math.max(0, config?.reservesPerRound ?? DEFAULT_RESERVES)));
     setLoadedForm(true);
   }, [loaded, loadedForm, config]);
@@ -158,6 +163,7 @@ export function AdminRaffle() {
           prizes: r.prizes.slice(0, MAX_WINNERS).map((p) => p.slice(0, 120)),
         })),
         onePerPerson: onePer,
+        minAge,
         reservesPerRound: reserves,
         updatedAt: serverTimestamp(),
       }, { merge: true });
@@ -193,6 +199,8 @@ export function AdminRaffle() {
     for (const uid of uids) {
       const data = (await getDoc(doc(db, "users", uid))).data();
       if (!data || data.role !== "resident" || data.suspended === true) continue;
+      // Too young on the draw day, or no birthday yet: no entry.
+      if (!oldEnough(String(data.birthday ?? ""), config)) continue;
       out.push({ uid, fullName: String(data.fullName ?? "").slice(0, 120) || "Residente", purok: String(data.purok ?? "").slice(0, 40) });
     }
     return out;
@@ -328,6 +336,11 @@ export function AdminRaffle() {
         const out = new Set(docs.flatMap((d) => [...d.winners.map((w) => w.code), ...d.reserves.map((r) => r.code)]));
         entries = entries.filter((e) => !out.has(e.code));
       }
+      // Too young on the draw day (or no birthday): out, even if the entry was made before the age limit.
+      const ages = await Promise.all(entries.map((e) => getDoc(doc(db, "users", e.uid)).then((s) => String(s.data()?.birthday ?? "")).catch(() => "")));
+      const tooYoung = entries.filter((_, i) => !oldEnough(ages[i], config));
+      entries = entries.filter((_, i) => oldEnough(ages[i], config));
+      if (tooYoung.length > 0 && !confirm(`${tooYoung.length} entry ang hindi isasama: wala pang ${minAgeOf(config)} taong gulang o walang birthday (${tooYoung.slice(0, 6).map((e) => maskName(e.name)).join(", ")}${tooYoung.length > 6 ? ", …" : ""}). Ituloy ang bunutan?`)) return;
       if (entries.length < n) throw new Error(`Kulang ang entries (${entries.length}) para sa ${n} mananalo.`);
       const names = entries.map((e) => maskName(e.name));
       const roll = setInterval(() => setReel(names[Math.floor(Math.random() * names.length)]), 70);
@@ -440,6 +453,14 @@ export function AdminRaffle() {
           <button type="button" role="switch" aria-checked={onePer} onClick={() => setOnePer(!onePer)} disabled={locked} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${onePer ? "bg-brand" : "bg-gray-300"}`}>
             <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${onePer ? "left-[1.4rem]" : "left-0.5"}`} />
           </button>
+        </label>
+        <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+          <span>Pinakabatang edad na kasali<span className="block text-xs font-normal text-gray-500">Edad sa araw ng bunutan. Sa araw ng bunutan. 0 = walang limit.ldquo;WalaSa araw ng bunutan. 0 = walang limit.rdquo; = kahit ilang taon.</span></span>
+          <select value={minAge} onChange={(e) => setMinAge(Number(e.target.value))} disabled={locked} className="w-24 rounded-xl border border-gray-200 bg-white px-3 py-2">
+            {[0, 18, 19, 21, 60].map((n) => (
+              <option key={n} value={n}>{n === 0 ? "Wala" : `${n}+`}</option>
+            ))}
+          </select>
         </label>
         <label className="flex items-center justify-between gap-3 text-sm font-semibold">
           Reserba bawat round

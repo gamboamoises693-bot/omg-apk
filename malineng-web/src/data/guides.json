@@ -1764,23 +1764,30 @@
           "h": 1170
         },
         {
+          "tl": "Naka-on ang Isang panalo lang bawat tao: ang nabunot na (pati reserba) ay hindi na kasali sa susunod na round. Sa Pinakabatang edad na kasali, piliin ang 18+ para hindi kasali ang wala pang 18 taong gulang sa araw ng bunutan.",
+          "en": "One win per person is on: anyone drawn (reserves too) is out of the later rounds. Under Youngest age that may join, choose 18+ so people under 18 on draw day are not included.",
+          "img": "admin-raffle-3.jpg",
+          "w": 585,
+          "h": 1170
+        },
+        {
           "tl": "Ilagay ang mga round at premyo, tapos pindutin ang I-save ang setup.",
           "en": "Add the rounds and prizes, then tap Save setup.",
-          "img": "admin-raffle-3.jpg",
+          "img": "admin-raffle-4.jpg",
           "w": 585,
           "h": 1170
         },
         {
           "tl": "Kung may na-verify na walang entry pa, pindutin ito para bigyan sila.",
           "en": "If some verified people have no entry yet, tap this to give them one.",
-          "img": "admin-raffle-4.jpg",
+          "img": "admin-raffle-5.jpg",
           "w": 585,
           "h": 1170
         },
         {
           "tl": "Sa araw ng bunutan, pindutin ang Bunutin. Isa-isa ang round, at ang major prize ang huli.",
           "en": "On draw day, tap Draw. One round at a time, with the major prize last.",
-          "img": "admin-raffle-5.jpg",
+          "img": "admin-raffle-6.jpg",
           "w": 585,
           "h": 1170
         }

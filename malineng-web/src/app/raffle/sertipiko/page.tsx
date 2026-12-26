@@ -3,13 +3,13 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { BadgeCheck, Printer, ShieldX } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/lib/useSettings";
 import { formatPeso } from "@/lib/format";
-import type { Donation } from "@/lib/raffleDonations";
+import { newReceiptNo, type Donation } from "@/lib/raffleDonations";
 import { LoginGate } from "@/components/LoginGate";
 import { DonorCertificate, type CertificateData, type CertificateTheme } from "@/components/DonorCertificate";
 import { Card, PageHeader, Spinner } from "@/components/ui";
@@ -88,7 +88,7 @@ function sponsorAsDonation(id: string, s: Record<string, unknown>): Donation {
     anon: false,
     status: "received",
     receivedAt: s.createdAt,
-    receiptNo: "",
+    receiptNo: String(s.receiptNo ?? ""),
   } as unknown as Donation;
 }
 
@@ -110,7 +110,17 @@ function Certificate({ id, sponsor = false }: { id: string; sponsor?: boolean })
     if (sponsor) {
       if (!canSponsor) return setD(null);
       getDoc(doc(db, "raffleSponsors", id))
-        .then((s) => setD(s.exists() ? sponsorAsDonation(s.id, s.data()) : null))
+        .then(async (s) => {
+          if (!s.exists()) return setD(null);
+          const data = s.data();
+          // Sponsors added before receipt numbers existed get one the first time their certificate is opened.
+          if (!data.receiptNo && !data.donationId) {
+            const receiptNo = newReceiptNo();
+            // Shown only once it is saved, so the printed number is the one the Barangay keeps.
+            await updateDoc(s.ref, { receiptNo }).then(() => { data.receiptNo = receiptNo; }).catch(() => undefined);
+          }
+          setD(sponsorAsDonation(s.id, data));
+        })
         .catch(() => setD(null));
       return;
     }

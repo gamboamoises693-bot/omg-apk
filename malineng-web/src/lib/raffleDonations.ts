@@ -46,6 +46,8 @@ export interface Sponsor {
   tier: "main" | "reg";
   show: boolean;
   donationId?: string;
+  /** Receipt number of a sponsor added by hand (a donation keeps its own on the donation). */
+  receiptNo?: string;
   /** Business logo (small JPEG data URL, set by an admin). */
   logo?: string;
   /** Facebook page or website of the business. Tapping the sponsor opens it. */

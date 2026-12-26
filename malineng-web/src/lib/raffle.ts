@@ -29,6 +29,8 @@ export interface RaffleConfig {
   rounds?: RaffleRoundCfg[];
   /** A person can win only once (default true). */
   onePerPerson?: boolean;
+  /** Youngest age that may join, counted on the draw day (default 18; 0 = no age limit). */
+  minAge?: number;
   /** Reserves drawn with each round (0 to 5, default 2). */
   reservesPerRound?: number;
   /** Older single-draw fields; used only when `rounds` is missing. */
@@ -69,6 +71,34 @@ export function roundsOf(c: RaffleConfig | null): RaffleRoundCfg[] {
 }
 
 export const DEFAULT_RESERVES = 2;
+export const DEFAULT_MIN_AGE = 18;
+
+/** The youngest age that may join this raffle (0 = anyone). */
+export function minAgeOf(c: RaffleConfig | null): number {
+  const n = Math.round(Number(c?.minAge ?? DEFAULT_MIN_AGE));
+  return Number.isFinite(n) ? Math.min(99, Math.max(0, n)) : DEFAULT_MIN_AGE;
+}
+
+/** Whole years on a day, from "YYYY-MM-DD"; null when the birthday is missing or not a date. */
+export function ageOn(birthday: string | undefined, at: Date): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthday ?? "");
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  let age = at.getFullYear() - y;
+  if (at.getMonth() + 1 < mo || (at.getMonth() + 1 === mo && at.getDate() < d)) age -= 1;
+  return age;
+}
+
+/**
+ * Old enough for this raffle, counted on the draw day (today when no draw day is set).
+ * A missing birthday does not pass while there is an age limit. The rules check the same for a self-made entry.
+ */
+export function oldEnough(birthday: string | undefined, c: RaffleConfig | null): boolean {
+  const min = minAgeOf(c);
+  if (min === 0) return true;
+  const age = ageOn(birthday, c?.drawAt ? c.drawAt.toDate() : new Date());
+  return age !== null && age >= min;
+}
 export const MAX_ROUNDS = 20;
 
 export interface RaffleEntry {
