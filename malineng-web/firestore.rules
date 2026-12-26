@@ -991,6 +991,18 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/settings/raffle).data;
     }
 
+    // Old enough on the draw day (settings/raffle.minAge, default 18; 0 = no limit), from the profile's birthday.
+    function raffleBirthdayAt(b, years) {
+      let y = int(b.split('-')[0]) + years;
+      let m = int(b.split('-')[1]);
+      let d = int(b.split('-')[2]);
+      return (m == 2 && d == 29) ? timestamp.date(y, 3, 1) : timestamp.date(y, m, d);
+    }
+    function oldEnoughForRaffle() {
+      let minAge = raffleCfg().get('minAge', 18);
+      let b = me().get('birthday', '');
+      return minAge == 0 || (b is string && b.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && raffleBirthdayAt(b, minAge) <= raffleCfg().drawAt);
+    }
     function raffleEntryShape(uid) {
       return incoming().keys().hasOnly(['uid', 'code', 'name', 'purok', 'createdAt'])
         && incoming().uid == uid
@@ -1040,7 +1052,8 @@ service cloud.firestore {
           && !exists(/databases/$(database)/documents/rafflePublicRounds/1)
           && raffleEntryShape(uid)
           && incoming().name == me().fullName
-          && incoming().purok == me().get('purok', ''))
+          && incoming().purok == me().get('purok', '')
+          && oldEnoughForRaffle())
         // The Developer adds verified people who never opened the app, before the draw.
         || (isSuperAdmin() && !exists(/databases/$(database)/documents/rafflePublicRounds/1) && raffleEntryShape(uid));
       // The Developer can give every entry a new code (MG-########) as long as no draw has started.

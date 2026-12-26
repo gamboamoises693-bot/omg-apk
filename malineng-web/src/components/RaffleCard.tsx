@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Gift, Trophy } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { countdown, formatWhen, phaseOf, raffleReady, roundsOf, useMyEntry, useNow, useRaffle, useXmas, type PublicRound } from "@/lib/raffle";
+import { countdown, formatWhen, minAgeOf, oldEnough, phaseOf, raffleReady, roundsOf, useMyEntry, useNow, useRaffle, useXmas, type PublicRound } from "@/lib/raffle";
 import { XmasLights, XmasSnow, XmasStar } from "@/components/Xmas";
 import { RaffleSponsors } from "@/components/RaffleSponsors";
 import { WinnerQr } from "@/components/WinnerQr";
@@ -56,7 +56,7 @@ function RoundResult({ r, myCode, claimed }: { r: PublicRound; myCode?: string; 
  * round as soon as it is drawn, and a QR for every prize the person won (an admin scans it to hand over the prize).
  */
 export function RaffleCard({ full = false }: { full?: boolean }) {
-  const { user, isVerified, isStaff } = useAuth();
+  const { user, profile, isVerified, isStaff } = useAuth();
   const { config, rounds, claims, loaded } = useRaffle();
   const xmas = useXmas();
   const now = useNow(1000);
@@ -132,6 +132,12 @@ export function RaffleCard({ full = false }: { full?: boolean }) {
                 <p className="text-sm text-white/85">Ma-verify lang ang account mo (selfie at ID) at <b>awtomatiko kang magkakaroon ng entry</b>.</p>
                 <Link href="/account" className={`relative block rounded-xl bg-gold py-2.5 text-center text-sm font-extrabold text-brand-deep ${xmas ? "xmas-cta" : ""}`}>Mag-verify ngayon</Link>
               </>
+            ) : !entry && !oldEnough(profile?.birthday, config) ? (
+              <p className="text-sm text-white/85">
+                {profile?.birthday
+                  ? <>Pasensya na, <b>{minAgeOf(config)} taong gulang pataas</b> lang ang kasali sa raffle (sa araw ng bunutan).</>
+                  : <>Ilagay muna ang <b>birthday</b> mo sa <Link href="/account" className="font-bold text-gold underline">Account</Link>. {minAgeOf(config)} taong gulang pataas lang ang kasali sa raffle.</>}
+              </p>
             ) : entry ? (
               <>
                 <p className="text-sm text-white/85">Ang entry code mo</p>
@@ -212,7 +218,7 @@ export function RaffleCard({ full = false }: { full?: boolean }) {
             <li><b>Hanggang cutoff lang.</b> Pagkatapos ng cutoff, walang entry na ibibigay sa mga magre-register.</li>
             <li><b>Bunutan sa app, round by round.</b> Makikita ng lahat ang nanalo sa bawat round pagkabunot. Ang <b>major prize</b> ang huli.</li>
             <li><b>Pagkuha ng premyo:</b> ipakita ang QR ng panalo mo at ang valid ID sa Barangay Hall.</li>
-            <li><b>Hindi kasali</b> ang mga admin at opisyal ng Barangay.</li>
+            <li><b>Hindi kasali</b> ang mga admin at opisyal ng Barangay{minAgeOf(config) > 0 ? <>, at ang wala pang <b>{minAgeOf(config)} taong gulang</b> sa araw ng bunutan</> : null}.</li>
           </ul>
         </section>
       )}

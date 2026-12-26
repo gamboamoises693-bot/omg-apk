@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Gift } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { claimEntry, formatWhen, phaseOf, roundsOf, useMyEntry, useNow, useRaffle } from "@/lib/raffle";
+import { claimEntry, formatWhen, oldEnough, phaseOf, roundsOf, useMyEntry, useNow, useRaffle } from "@/lib/raffle";
 import { WinnerQr } from "@/components/WinnerQr";
 import { Modal } from "@/components/ui";
 
@@ -35,11 +35,13 @@ export function RaffleEntryManager() {
   // Give the entry (the rules check verified, not staff, and the open window).
   useEffect(() => {
     if (tried.current || !user || !profile || !isVerified || isStaff || phase !== "open" || entry !== null) return;
+    // Too young on the draw day (or no birthday yet): no entry. The rules refuse it too.
+    if (!oldEnough(profile.birthday, config)) return;
     tried.current = true;
     claimEntry(user.uid, profile.fullName, profile.purok ?? "").catch(() => {
       tried.current = false; // try again on the next change (e.g. a slow connection)
     });
-  }, [user, profile, isVerified, isStaff, phase, entry]);
+  }, [user, profile, isVerified, isStaff, phase, entry, config]);
 
   // Show the code once per entry on this device.
   useEffect(() => {
