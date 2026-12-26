@@ -1144,7 +1144,8 @@ service cloud.firestore {
     match /raffleSponsors/{id} {
       allow read: if true;
       allow create, update: if canDo('rafflepledge')
-        && incoming().keys().hasOnly(['name', 'what', 'amount', 'tier', 'show', 'donationId', 'logo', 'link', 'createdAt'])
+        && incoming().keys().hasOnly(['name', 'what', 'amount', 'tier', 'show', 'donationId', 'logo', 'link', 'receiptNo', 'createdAt'])
+        && (incoming().get('receiptNo', '') == '' || incoming().get('receiptNo', '').matches('^RAF-[0-9]{8}-[A-Z0-9]{4}$'))
         && incoming().get('link', '') is string && incoming().get('link', '').size() <= 300
         && (incoming().get('link', '') == '' || incoming().get('link', '').matches('^https?://[^ ]+[.][^ ]+$'))
         && incoming().get('logo', '') is string && incoming().get('logo', '').size() < 60000
