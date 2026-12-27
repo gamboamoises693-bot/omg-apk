@@ -633,6 +633,8 @@ export const GUIDES = [
         tl: "Kung may na-verify na walang entry pa, pindutin ito para bigyan sila.", en: "If some verified people have no entry yet, tap this to give them one." },
       { ring: 'button:has-text("Bunutin")',
         tl: "Sa araw ng bunutan, pindutin ang Bunutin. Isa-isa ang round, at ang major prize ang huli.", en: "On draw day, tap Draw. One round at a time, with the major prize last." },
+      { ring: 'h2:has-text("Practice (dry run)")', after: [click('button:has-text("Bunutin (practice)")')],
+        tl: "Gusto mong mag-practice muna? Sa Practice (dry run), sample na pangalan ang gamit at walang nase-save. Puwede mong itakda ang mananalo para masubukan ang daloy. Hindi nito ginagalaw ang totoong bunutan.", en: "Want to practise first? Practice (dry run) uses sample names and saves nothing. You can set a winner to try the flow. It does not touch the real draw." },
     ],
   },
   {

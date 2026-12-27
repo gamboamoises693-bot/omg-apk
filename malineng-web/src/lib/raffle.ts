@@ -265,6 +265,23 @@ export async function claimEntry(uid: string, name: string, purok: string): Prom
   throw last;
 }
 
+/** Fair shuffle with crypto randomness (Fisher-Yates, no modulo bias). */
+export function fairShuffle<T>(list: T[]): T[] {
+  const a = [...list];
+  const buf = new Uint32Array(1);
+  for (let i = a.length - 1; i > 0; i--) {
+    const limit = Math.floor(0x100000000 / (i + 1)) * (i + 1);
+    let r: number;
+    do {
+      crypto.getRandomValues(buf);
+      r = buf[0];
+    } while (r >= limit);
+    const j = r % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 /** Countdown parts for display. */
 export function countdown(ms: number): { d: number; h: number; m: number; s: number } {
   const t = Math.max(0, Math.floor(ms / 1000));

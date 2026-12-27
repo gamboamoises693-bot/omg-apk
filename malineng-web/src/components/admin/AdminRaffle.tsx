@@ -21,6 +21,7 @@ import {
   minAgeOf,
   newCode,
   oldEnough,
+  fairShuffle as shuffle,
   roundsOf,
   useNow,
   useRaffle,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/raffle";
 import { Button, Card, Input, Spinner } from "@/components/ui";
 import { AdminRaffleReset } from "@/components/admin/AdminRaffleReset";
+import { AdminRafflePractice } from "@/components/admin/AdminRafflePractice";
 import { AdminRaffleDuplicates } from "@/components/admin/AdminRaffleDuplicates";
 import { useToast } from "@/components/Toast";
 
@@ -57,23 +59,6 @@ function toInput(ts?: Timestamp, fallbackIso?: string): string {
   if (!d) return "";
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-/** Fair shuffle with crypto randomness (Fisher-Yates, no modulo bias). */
-function shuffle<T>(list: T[]): T[] {
-  const a = [...list];
-  const buf = new Uint32Array(1);
-  for (let i = a.length - 1; i > 0; i--) {
-    const limit = Math.floor(0x100000000 / (i + 1)) * (i + 1);
-    let r: number;
-    do {
-      crypto.getRandomValues(buf);
-      r = buf[0];
-    } while (r >= limit);
-    const j = r % (i + 1);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 const blankRounds = (): RaffleRoundCfg[] => [{ name: "MAJOR PRIZE", type: "maj", prizes: [""] }];
@@ -573,6 +558,8 @@ export function AdminRaffle() {
         )}
         <p className="text-xs text-gray-500">Isa-isang bubunutin ang bawat round. Random ang pagpili at makikita agad ng lahat ang nanalo. Naitala ang oras at resulta at hindi na mababago.</p>
       </Card>
+
+      <AdminRafflePractice rounds={cleaned.length ? cleaned : savedRounds} onePerPerson={onePer} reserves={reserves} />
 
       {docs.map((rd) => {
         const pub = publicRounds.find((r) => r.round === rd.round);
