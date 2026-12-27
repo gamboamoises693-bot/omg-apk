@@ -445,6 +445,12 @@ export const GUIDES = [
         tl: "Kung tugma ang mukha at detalye, pindutin ang I-verify. Magkakaroon na siya ng Barangay ID.", en: "If the face and details match, tap Verify. They then get a Barangay ID." },
       { ring: 'label:has-text("Dahilan ng pag-reject")',
         tl: "Kung malabo o mali, piliin ang dahilan at pindutin ang I-reject. Makikita ito ng residente.", en: "If it is blurry or wrong, pick the reason and tap Reject. The resident will see it." },
+      { before: [go("/admin/?r=1#verification")], ring: 'button:has-text("I-verify nang personal")', after: [click('button:has-text("I-verify nang personal")')],
+        tl: "Hindi makapag-selfie ang residente? Pindutin ang I-verify nang personal (walang selfie) at piliin ang pangalan niya.", en: "Resident cannot take a selfie? Tap Verify in person (no selfie) and pick their name." },
+      { before: [click('button:has-text("Maria Santos")')], ring: 'button:has-text("Kunan ng litrato")',
+        tl: "Kunan siya ng litrato o mag-upload ng malinaw na litrato ng mukha niya. Ito ang lalabas sa Barangay ID.", en: "Take their photo or upload a clear photo of their face. It is printed on the Barangay ID." },
+      { ring: 'label:has-text("Nakita ko nang personal")',
+        tl: "Lagyan ng check kapag nakita mo na siya o ang valid ID niya, tapos pindutin ang I-verify. Kailangan kumpleto ang purok, contact at birthday niya.", en: "Tick this once you saw them or their valid ID, then tap Verify. Their purok, contact and birthday must be complete." },
     ],
   },
   {
