@@ -64,7 +64,11 @@ function toInput(ts?: Timestamp, fallbackIso?: string): string {
 const blankRounds = (): RaffleRoundCfg[] => [{ name: "MAJOR PRIZE", type: "maj", prizes: [""] }];
 
 /** Developer: set up the rounds, add missing verified people, draw round by round, replace a winner who does not claim. */
-export function AdminRaffle() {
+/**
+ * drawOnly: the Secretary's "Raffle: Bunutan" section. Only the draw (and the practice) is shown;
+ * setup, entries, codes, replacing a winner and reset stay with the Developer.
+ */
+export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
   const { user } = useAuth();
   const toast = useToast();
   const { config, rounds: publicRounds, claims, loaded } = useRaffle();
@@ -411,105 +415,113 @@ export function AdminRaffle() {
 
   return (
     <div className="space-y-3">
-      <p className="rounded-2xl bg-brand-deep p-3 text-sm text-white">
-        <b className="text-gold">Developer lang.</b> Ang mga <b>verified na resident</b> ay kusang magkakaroon ng isang entry hanggang sa cutoff. Hindi kasali ang admin at opisyal. Hatiin ang raffle sa mga <b>round</b>: minor muna, at ang <b>major prize</b> ang huli. Ang bilang ng premyo sa round ang bilang ng mananalo.
-      </p>
-
-      <Card className="space-y-2">
-        <label className="flex items-center justify-between gap-3 font-bold">
-          Ipakita ang raffle sa lahat
-          <button type="button" role="switch" aria-checked={!!config?.enabled} aria-label="Ipakita ang raffle sa lahat" disabled={busy === "visible"} onClick={() => setVisible(!config?.enabled)} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${config?.enabled ? "bg-brand" : "bg-gray-300"}`}>
-            <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${config?.enabled ? "left-[1.4rem]" : "left-0.5"}`} />
-          </button>
-        </label>
-        <p className="text-xs text-gray-600">
-          Para sa espesyal na event lang. <b>I-off</b> para itago ang raffle sa Home at sa pahinang Raffle (walang entry na ibibigay, at hindi mabubunot). Hindi nabubura ang mga entry at resulta, at pwede itong gamitin <b>kahit pagkatapos ng bunutan</b>. <b>I-on</b> para ipakita ulit. Ang raffle ay lalabas lang kapag naka-on at kumpleto ang petsa at mga premyo.
+      {drawOnly ? (
+        <p className="rounded-2xl bg-brand-deep p-3 text-sm text-white">
+          <b className="text-gold">Bunutan.</b> Ikaw ang bubunot sa araw ng bunutan. Ang Developer ang may hawak ng setup (petsa, mga round at premyo) at ng pagpalit ng nanalong hindi nag-claim. Random ang pagpili at hindi na mababago ang resulta.
         </p>
-      </Card>
+      ) : (
+        <>
+          <p className="rounded-2xl bg-brand-deep p-3 text-sm text-white">
+            <b className="text-gold">Developer lang.</b> Ang mga <b>verified na resident</b> ay kusang magkakaroon ng isang entry hanggang sa cutoff. Hindi kasali ang admin at opisyal. Hatiin ang raffle sa mga <b>round</b>: minor muna, at ang <b>major prize</b> ang huli. Ang bilang ng premyo sa round ang bilang ng mananalo.
+          </p>
 
-      <Card className="space-y-3">
-        <h2 className="font-extrabold">Setup ng raffle</h2>
-        <Input label="Simula (default Dec 28, 2026)" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} disabled={locked} />
-        <Input label="Cutoff ng entries" type="datetime-local" value={cutoffAt} onChange={(e) => setCutoffAt(e.target.value)} disabled={locked} />
-        <Input label="Oras ng bunutan (araw ng cutoff)" type="datetime-local" value={drawAt} onChange={(e) => setDrawAt(e.target.value)} disabled={locked} />
+          <Card className="space-y-2">
+            <label className="flex items-center justify-between gap-3 font-bold">
+              Ipakita ang raffle sa lahat
+              <button type="button" role="switch" aria-checked={!!config?.enabled} aria-label="Ipakita ang raffle sa lahat" disabled={busy === "visible"} onClick={() => setVisible(!config?.enabled)} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${config?.enabled ? "bg-brand" : "bg-gray-300"}`}>
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${config?.enabled ? "left-[1.4rem]" : "left-0.5"}`} />
+              </button>
+            </label>
+            <p className="text-xs text-gray-600">
+              Para sa espesyal na event lang. <b>I-off</b> para itago ang raffle sa Home at sa pahinang Raffle (walang entry na ibibigay, at hindi mabubunot). Hindi nabubura ang mga entry at resulta, at pwede itong gamitin <b>kahit pagkatapos ng bunutan</b>. <b>I-on</b> para ipakita ulit. Ang raffle ay lalabas lang kapag naka-on at kumpleto ang petsa at mga premyo.
+            </p>
+          </Card>
 
-        <label className="flex items-center justify-between gap-3 text-sm font-semibold">
-          Isang panalo lang bawat tao
-          <button type="button" role="switch" aria-checked={onePer} onClick={() => setOnePer(!onePer)} disabled={locked} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${onePer ? "bg-brand" : "bg-gray-300"}`}>
-            <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${onePer ? "left-[1.4rem]" : "left-0.5"}`} />
-          </button>
-        </label>
-        <label className="flex items-center justify-between gap-3 text-sm font-semibold">
-          <span>Pinakabatang edad na kasali<span className="block text-xs font-normal text-gray-500">Edad sa araw ng bunutan. Sa araw ng bunutan. 0 = walang limit.ldquo;WalaSa araw ng bunutan. 0 = walang limit.rdquo; = kahit ilang taon.</span></span>
-          <select value={minAge} onChange={(e) => setMinAge(Number(e.target.value))} disabled={locked} className="w-24 rounded-xl border border-gray-200 bg-white px-3 py-2">
-            {[0, 18, 19, 21, 60].map((n) => (
-              <option key={n} value={n}>{n === 0 ? "Wala" : `${n}+`}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center justify-between gap-3 text-sm font-semibold">
-          Reserba bawat round
-          <select value={reserves} onChange={(e) => setReserves(Number(e.target.value))} disabled={locked} className="w-24 rounded-xl border border-gray-200 bg-white px-3 py-2">
-            {[0, 1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>{n}</option>
-            ))}
-          </select>
-        </label>
+          <Card className="space-y-3">
+            <h2 className="font-extrabold">Setup ng raffle</h2>
+            <Input label="Simula (default Dec 28, 2026)" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} disabled={locked} />
+            <Input label="Cutoff ng entries" type="datetime-local" value={cutoffAt} onChange={(e) => setCutoffAt(e.target.value)} disabled={locked} />
+            <Input label="Oras ng bunutan (araw ng cutoff)" type="datetime-local" value={drawAt} onChange={(e) => setDrawAt(e.target.value)} disabled={locked} />
 
-        <p className="text-[0.8rem] font-bold text-brand-dark">Mga round ({rounds.length}) · ang huli ay ang MAJOR PRIZE</p>
-        {rounds.map((r, i) => {
-          const isLast = i === rounds.length - 1;
-          return (
-            <div key={i} className={`space-y-2 rounded-2xl p-3 ring-1 ${isLast ? "bg-gold-light ring-gold" : "bg-surface ring-gray-200"}`}>
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold text-sm font-extrabold text-brand-deep">{i + 1}</span>
-                {isLast ? (
-                  <b className="flex-1">MAJOR PRIZE</b>
-                ) : (
-                  <input value={r.name} onChange={(e) => patchRound(i, { name: e.target.value })} maxLength={60} disabled={locked} aria-label={`Pangalan ng round ${i + 1}`} placeholder={`Raffle ${i + 1}`} className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2" />
-                )}
-                {!isLast && rounds.length > 1 && !locked && (
-                  <button type="button" aria-label="Alisin ang round" onClick={() => setRounds((list) => list.filter((_, k) => k !== i))} className="rounded-xl border border-gray-200 bg-white p-2 text-red-700">
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-              {r.prizes.map((p, k) => (
-                <div key={k} className="flex items-center gap-2 pl-10">
-                  <input
-                    value={p}
-                    onChange={(e) => patchRound(i, { prizes: r.prizes.map((x, m) => (m === k ? e.target.value : x)) })}
-                    maxLength={120}
-                    disabled={locked}
-                    aria-label={`Premyo ${k + 1} ng round ${i + 1}`}
-                    placeholder={isLast ? "hal. ₱10,000 + grocery pack" : "hal. Bigas 5 kilo"}
-                    className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2"
-                  />
-                  {r.prizes.length > 1 && !locked && (
-                    <button type="button" aria-label="Alisin ang premyo" onClick={() => patchRound(i, { prizes: r.prizes.filter((_, m) => m !== k) })} className="rounded-xl border border-gray-200 bg-white p-2 text-red-700">
-                      <X className="h-4 w-4" />
-                    </button>
+            <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+              Isang panalo lang bawat tao
+              <button type="button" role="switch" aria-checked={onePer} onClick={() => setOnePer(!onePer)} disabled={locked} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${onePer ? "bg-brand" : "bg-gray-300"}`}>
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${onePer ? "left-[1.4rem]" : "left-0.5"}`} />
+              </button>
+            </label>
+            <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+              <span>Pinakabatang edad na kasali<span className="block text-xs font-normal text-gray-500">Edad sa araw ng bunutan. &ldquo;Wala&rdquo; = kahit ilang taon.</span></span>
+              <select value={minAge} onChange={(e) => setMinAge(Number(e.target.value))} disabled={locked} className="w-24 rounded-xl border border-gray-200 bg-white px-3 py-2">
+                {[0, 18, 19, 21, 60].map((n) => (
+                  <option key={n} value={n}>{n === 0 ? "Wala" : `${n}+`}</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+              Reserba bawat round
+              <select value={reserves} onChange={(e) => setReserves(Number(e.target.value))} disabled={locked} className="w-24 rounded-xl border border-gray-200 bg-white px-3 py-2">
+                {[0, 1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+
+            <p className="text-[0.8rem] font-bold text-brand-dark">Mga round ({rounds.length}) · ang huli ay ang MAJOR PRIZE</p>
+            {rounds.map((r, i) => {
+              const isLast = i === rounds.length - 1;
+              return (
+                <div key={i} className={`space-y-2 rounded-2xl p-3 ring-1 ${isLast ? "bg-gold-light ring-gold" : "bg-surface ring-gray-200"}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold text-sm font-extrabold text-brand-deep">{i + 1}</span>
+                    {isLast ? (
+                      <b className="flex-1">MAJOR PRIZE</b>
+                    ) : (
+                      <input value={r.name} onChange={(e) => patchRound(i, { name: e.target.value })} maxLength={60} disabled={locked} aria-label={`Pangalan ng round ${i + 1}`} placeholder={`Raffle ${i + 1}`} className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2" />
+                    )}
+                    {!isLast && rounds.length > 1 && !locked && (
+                      <button type="button" aria-label="Alisin ang round" onClick={() => setRounds((list) => list.filter((_, k) => k !== i))} className="rounded-xl border border-gray-200 bg-white p-2 text-red-700">
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  {r.prizes.map((p, k) => (
+                    <div key={k} className="flex items-center gap-2 pl-10">
+                      <input
+                        value={p}
+                        onChange={(e) => patchRound(i, { prizes: r.prizes.map((x, m) => (m === k ? e.target.value : x)) })}
+                        maxLength={120}
+                        disabled={locked}
+                        aria-label={`Premyo ${k + 1} ng round ${i + 1}`}
+                        placeholder={isLast ? "hal. ₱10,000 + grocery pack" : "hal. Bigas 5 kilo"}
+                        className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2"
+                      />
+                      {r.prizes.length > 1 && !locked && (
+                        <button type="button" aria-label="Alisin ang premyo" onClick={() => patchRound(i, { prizes: r.prizes.filter((_, m) => m !== k) })} className="rounded-xl border border-gray-200 bg-white p-2 text-red-700">
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {r.prizes.length < MAX_WINNERS && !locked && (
+                    <button type="button" onClick={() => patchRound(i, { prizes: [...r.prizes, ""] })} className="pl-10 text-xs font-bold text-brand underline">+ Dagdag na mananalo sa round na ito</button>
                   )}
                 </div>
-              ))}
-              {r.prizes.length < MAX_WINNERS && !locked && (
-                <button type="button" onClick={() => patchRound(i, { prizes: [...r.prizes, ""] })} className="pl-10 text-xs font-bold text-brand underline">+ Dagdag na mananalo sa round na ito</button>
-              )}
-            </div>
-          );
-        })}
-        {rounds.length < MAX_ROUNDS && !locked && (
-          <Button
-            variant="outline"
-            full
-            onClick={() => setRounds((list) => [...list.slice(0, -1), { name: `Raffle ${list.length}`, type: "min", prizes: [""] }, list[list.length - 1]])}
-          >
-            <Plus className="h-4 w-4" aria-hidden /> Dagdagan ng round (bago ang major)
-          </Button>
-        )}
-        {locked && <p className="rounded-xl bg-yellow-50 p-2.5 text-xs text-yellow-900">Nasimulan na ang bunutan, kaya hindi na mababago ang setup.</p>}
-        <Button full loading={busy === "save"} disabled={locked} onClick={save}>I-save ang setup</Button>
-      </Card>
+              );
+            })}
+            {rounds.length < MAX_ROUNDS && !locked && (
+              <Button
+                variant="outline"
+                full
+                onClick={() => setRounds((list) => [...list.slice(0, -1), { name: `Raffle ${list.length}`, type: "min", prizes: [""] }, list[list.length - 1]])}
+              >
+                <Plus className="h-4 w-4" aria-hidden /> Dagdagan ng round (bago ang major)
+              </Button>
+            )}
+            {locked && <p className="rounded-xl bg-yellow-50 p-2.5 text-xs text-yellow-900">Nasimulan na ang bunutan, kaya hindi na mababago ang setup.</p>}
+            <Button full loading={busy === "save"} disabled={locked} onClick={save}>I-save ang setup</Button>
+          </Card>
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-2xl bg-white p-3 text-center shadow-card">
@@ -521,6 +533,8 @@ export function AdminRaffle() {
           <span className="text-xs text-gray-500">Status</span>
         </div>
       </div>
+      {!drawOnly && (
+        <>
       <Button variant="outline" full loading={busy === "codes"} disabled={locked} onClick={renewCodes}>
         Ayusin ang mga code: MG-######## at walang doble
       </Button>
@@ -539,6 +553,8 @@ export function AdminRaffle() {
         Isama ang lahat ng verified na wala pang entry
       </Button>
       <p className="text-xs text-gray-500">Gamitin ito bago ang cutoff o bago ang bunutan para masama pati ang mga verified na hindi nagbukas ng app.</p>
+        </>
+      )}
 
       <Card className="space-y-3">
         <h2 className="font-extrabold">Bunutan</h2>
@@ -577,7 +593,7 @@ export function AdminRaffle() {
                     {got ? (
                       <span className="text-xs font-bold text-green-800">✓ Nakuha na ({got.claimedByName})</span>
                     ) : (
-                      rd.cursor < rd.reserves.length && (
+                      !drawOnly && rd.cursor < rd.reserves.length && (
                         <button type="button" onClick={() => setSlot(slot?.round === rd.round && slot.i === i ? null : { round: rd.round, i })} className="mt-1 text-xs font-bold text-red-700 underline">
                           {slot?.round === rd.round && slot.i === i ? "Huwag nang palitan" : "Hindi nakuha ang premyo"}
                         </button>
@@ -603,7 +619,7 @@ export function AdminRaffle() {
         );
       })}
 
-      <AdminRaffleReset onDone={() => { setReel(""); refresh(); }} />
+      {!drawOnly && <AdminRaffleReset onDone={() => { setReel(""); refresh(); }} />}
     </div>
   );
 }

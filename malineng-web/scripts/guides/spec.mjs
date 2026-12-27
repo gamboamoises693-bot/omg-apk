@@ -603,6 +603,8 @@ export const GUIDES = [
         tl: "Hanapin ang user sa pangalan, purok o email.", en: "Find a user by name, purok or email." },
       { ring: 'button:has-text("Di verified")',
         tl: "Piliin ang Di verified para makita ang mga hindi pa verified.", en: "Choose Not verified to see those who are not verified yet." },
+      { before: [click('button:has-text("Di verified")')], ring: 'button:has-text("Paalalahanan lahat sa chat")',
+        tl: "Pindutin ang Paalalahanan lahat sa chat. Bawat isa ay makakatanggap ng mensahe sa Chat na nagsasabi kung ano ang kulang sa kanya: detalye (purok, contact, birthday), selfie, o ulitin ang selfie. May ganitong button din sa loob ng bawat user.", en: "Tap Remind everyone in chat. Each person gets a Chat message that says what they still need: details (purok, contact, birthday), a selfie, or a new selfie. Each user's page has the same button too." },
       { ring: 'button:has-text("Pedro Reyes")',
         tl: "Pindutin ang user para palitan ang role, posisyon, i-suspend o palitan ang litrato sa ID.", en: "Tap a user to change the role, position, suspend, or change the photo on the ID." },
       { before: [click('button:has-text("Pedro Reyes")')], ring: 'button:text-is("Magtalaga"), button:text-is("Palitan")',

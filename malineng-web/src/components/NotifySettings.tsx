@@ -11,18 +11,19 @@ const ROWS: { kind: NotifyKind; label: string; hint: string }[] = [
   { kind: "chat", label: "Chat", hint: "Bagong mensahe sa mga room mo" },
   { kind: "board", label: "Community Board", hint: "Bagong post ng mga kapitbahay" },
   { kind: "donation", label: "Donasyon ko", hint: "Kapag natanggap na ng Barangay ang pangako mo" },
+  { kind: "verify", label: "Verification ko", hint: "Kapag verified ka na o kailangang ulitin ang selfie" },
 ];
 
 /** Account card: allow phone notifications and choose which ones ring (this device only). */
 export function NotifySettings() {
   const toast = useToast();
   const [perm, setPerm] = useState<PermissionState>("default");
-  const [on, setOn] = useState<Record<NotifyKind, boolean>>({ pabatid: true, chat: true, board: true, donation: true });
+  const [on, setOn] = useState<Record<NotifyKind, boolean>>({ pabatid: true, chat: true, board: true, donation: true, verify: true });
 
   useEffect(() => {
     const read = () => {
       setPerm(notificationPermission());
-      setOn({ pabatid: notifyPref("pabatid"), chat: notifyPref("chat"), board: notifyPref("board"), donation: notifyPref("donation") });
+      setOn({ pabatid: notifyPref("pabatid"), chat: notifyPref("chat"), board: notifyPref("board"), donation: notifyPref("donation"), verify: notifyPref("verify") });
     };
     read();
     window.addEventListener(NOTIFY_EVENT, read);
