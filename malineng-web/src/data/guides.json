@@ -1790,6 +1790,13 @@
           "img": "admin-raffle-6.jpg",
           "w": 585,
           "h": 1170
+        },
+        {
+          "tl": "Gusto mong mag-practice muna? Sa Practice (dry run), sample na pangalan ang gamit at walang nase-save. Puwede mong itakda ang mananalo para masubukan ang daloy. Hindi nito ginagalaw ang totoong bunutan.",
+          "en": "Want to practise first? Practice (dry run) uses sample names and saves nothing. You can set a winner to try the flow. It does not touch the real draw.",
+          "img": "admin-raffle-7.jpg",
+          "w": 585,
+          "h": 1170
         }
       ]
     },
