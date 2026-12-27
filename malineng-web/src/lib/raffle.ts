@@ -99,7 +99,7 @@ export function oldEnough(birthday: string | undefined, c: RaffleConfig | null):
   const age = ageOn(birthday, c?.drawAt ? c.drawAt.toDate() : new Date());
   return age !== null && age >= min;
 }
-export const MAX_ROUNDS = 20;
+export const MAX_ROUNDS = 40;
 
 export interface RaffleEntry {
   uid: string;
