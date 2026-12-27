@@ -14,6 +14,7 @@ import { PabatidWatcher } from "./PabatidBell";
 import { BoardNotifier } from "./BoardNotifier";
 import { RaffleEntryManager } from "./RaffleEntryManager";
 import { DonationNotifier } from "./DonationNotifier";
+import { VerificationNotifier } from "./VerificationNotifier";
 import { RegisterServiceWorker } from "./InstallApp";
 import { XmasMusic } from "./XmasMusic";
 import { OfficerLanding } from "./OfficerLanding";
@@ -38,6 +39,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <BoardNotifier />
           <RaffleEntryManager />
           <DonationNotifier />
+          <VerificationNotifier />
           <XmasMusic />
           <LookController />
           <OfficerLanding />

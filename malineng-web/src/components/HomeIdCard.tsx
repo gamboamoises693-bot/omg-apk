@@ -5,7 +5,9 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { IdCard, LogIn, RotateCw, ShieldCheck } from "lucide-react";
+import { ClipboardList, Hourglass, IdCard, LogIn, RotateCw, ShieldCheck } from "lucide-react";
+import { verifyState } from "@/lib/verifyStatus";
+import { listLabels } from "@/lib/profileComplete";
 import { useAuth } from "@/context/AuthContext";
 import { roleLabel } from "@/lib/activity";
 import { formatDate } from "@/lib/format";
@@ -17,7 +19,7 @@ import { Avatar } from "@/components/Avatar";
  * The full, printable ID stays on /barangay-id.
  */
 export function HomeIdCard() {
-  const { user, profile, loading, isVerified, isStaff } = useAuth();
+  const { user, profile, loading, isVerified, isStaff, verification } = useAuth();
   const [qr, setQr] = useState("");
   const [back, setBack] = useState(false);
   // The full selfie (sharp). The tiny faceThumb (about 96 px) looks blurred at this size on a phone screen.
@@ -66,12 +68,44 @@ export function HomeIdCard() {
   }
 
   if (!isVerified) {
+    const st = verifyState(profile, verification, false);
+    const card = {
+      details: {
+        title: "Kumpletuhin muna ang detalye mo",
+        body: `Kulang pa ang ${listLabels(st.missing)}. Kailangan ito bago ka ma-verify at makuha ang Barangay ID.`,
+        href: "/account",
+        cta: "Kumpletuhin sa Account",
+        Icon: ClipboardList,
+      },
+      selfie: {
+        title: "Wala ka pang Barangay ID",
+        body: "Magpa-verify ng account (selfie) para makuha ang ID mo na may QR.",
+        href: "/verify",
+        cta: "I-verify ang account ko",
+        Icon: ShieldCheck,
+      },
+      pending: {
+        title: "Sinusuri pa ang selfie mo",
+        body: "Natanggap na ng barangay ang selfie mo. Makakatanggap ka ng abiso kapag verified ka na.",
+        href: "/verify",
+        cta: "Tingnan ang status",
+        Icon: Hourglass,
+      },
+      rejected: {
+        title: "Kailangang ulitin ang selfie",
+        body: st.reason ? `Dahilan: ${st.reason}` : "Hindi natanggap ang selfie mo. Subukan ulit.",
+        href: "/verify",
+        cta: "Ulitin ang selfie",
+        Icon: RotateCw,
+      },
+      verified: { title: "", body: "", href: "/verify", cta: "", Icon: ShieldCheck },
+    }[st.step];
     return (
-      <div className="hid-empty">
+      <div className="hid-empty" data-verify-step={st.step}>
         <p className="hid-kicker">Barangay ID</p>
-        <p className="mt-1 text-[1.05rem] font-extrabold">Wala ka pang Barangay ID</p>
-        <p className="mt-1 text-[0.8rem] opacity-80">Magpa-verify ng account (selfie) para makuha ang ID mo na may QR.</p>
-        <Link href="/verify" className="hid-btn mt-3"><ShieldCheck className="h-4 w-4" aria-hidden /> I-verify ang account ko</Link>
+        <p className="mt-1 text-[1.05rem] font-extrabold">{card.title}</p>
+        <p className="mt-1 text-[0.8rem] opacity-80">{card.body}</p>
+        <Link href={card.href} className="hid-btn mt-3"><card.Icon className="h-4 w-4" aria-hidden /> {card.cta}</Link>
       </div>
     );
   }

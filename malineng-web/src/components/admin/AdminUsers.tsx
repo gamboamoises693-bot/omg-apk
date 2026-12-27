@@ -2,6 +2,7 @@
 
 import { IdPhotoUpload } from "@/components/IdPhotoUpload";
 import { VerifyInPersonForm } from "@/components/admin/VerifyInPerson";
+import { RemindAllButton, RemindButton } from "@/components/admin/VerifyReminder";
 import { compressToDataUrl } from "@/lib/upload";
 import { verifiedSetAdd, verifiedSetRef, verifiedSetRemove } from "@/lib/verified";
 import { useEffect, useMemo, useState } from "react";
@@ -308,6 +309,8 @@ export function UserDetail({ u, verified, onClose }: { u: UserRow; verified: boo
 
       <ChatWithButton uid={u.id} name={u.fullName} />
 
+      {!verified && u.role === "resident" && !u.suspended && <RemindButton u={u} />}
+
       {!verified && u.role === "resident" && (
         <Card className="space-y-2 bg-gold-light shadow-none">
           <p className="font-bold">Link para ma-verify siya</p>
@@ -513,6 +516,7 @@ export function AdminUsers() {
       />
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Hanapin: pangalan, purok, email..." className="mb-3 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5" aria-label="Hanapin ang user" />
 
+      {filter === "unverified" && list.filter((u) => !u.suspended).length > 0 && <RemindAllButton people={list.filter((u) => !u.suspended)} />}
       {list.length === 0 ? (
         <EmptyState title="Walang nakita" />
       ) : (
