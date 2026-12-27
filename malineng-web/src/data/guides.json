@@ -1258,6 +1258,27 @@
           "img": "admin-verification-4.jpg",
           "w": 585,
           "h": 1170
+        },
+        {
+          "tl": "Hindi makapag-selfie ang residente? Pindutin ang I-verify nang personal (walang selfie) at piliin ang pangalan niya.",
+          "en": "Resident cannot take a selfie? Tap Verify in person (no selfie) and pick their name.",
+          "img": "admin-verification-5.jpg",
+          "w": 585,
+          "h": 1170
+        },
+        {
+          "tl": "Kunan siya ng litrato o mag-upload ng malinaw na litrato ng mukha niya. Ito ang lalabas sa Barangay ID.",
+          "en": "Take their photo or upload a clear photo of their face. It is printed on the Barangay ID.",
+          "img": "admin-verification-6.jpg",
+          "w": 585,
+          "h": 1170
+        },
+        {
+          "tl": "Lagyan ng check kapag nakita mo na siya o ang valid ID niya, tapos pindutin ang I-verify. Kailangan kumpleto ang purok, contact at birthday niya.",
+          "en": "Tick this once you saw them or their valid ID, then tap Verify. Their purok, contact and birthday must be complete.",
+          "img": "admin-verification-7.jpg",
+          "w": 585,
+          "h": 1170
         }
       ]
     },

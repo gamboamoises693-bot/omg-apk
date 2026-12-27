@@ -1,6 +1,7 @@
 "use client";
 
 import { IdPhotoUpload } from "@/components/IdPhotoUpload";
+import { VerifyInPersonForm } from "@/components/admin/VerifyInPerson";
 import { compressToDataUrl } from "@/lib/upload";
 import { verifiedSetAdd, verifiedSetRef, verifiedSetRemove } from "@/lib/verified";
 import { useEffect, useMemo, useState } from "react";
@@ -313,6 +314,14 @@ export function UserDetail({ u, verified, onClose }: { u: UserRow; verified: boo
           <p className="break-all rounded-lg bg-white px-2.5 py-2 text-xs text-gray-700">{VERIFY_LINK}</p>
           <Button full onClick={() => copyInvite(u.fullName)}><Copy className="h-4 w-4" aria-hidden /> Kopyahin ang mensahe at link</Button>
           <p className="text-xs text-gray-600">I-paste sa Messenger o text. Pagbukas niya, magla-login siya at dadalhin na sa pagkuha ng selfie.</p>
+        </Card>
+      )}
+
+      {!verified && u.role === "resident" && !u.suspended && (
+        <Card className="space-y-2 bg-blue-50 shadow-none">
+          <p className="font-bold">O i-verify nang personal</p>
+          <p className="text-xs text-gray-600">Kung hindi siya makapag-selfie: kunan o i-upload ang litrato niya, at i-verify kapag nakita mo na siya o ang valid ID niya.</p>
+          <VerifyInPersonForm uid={u.id} onDone={onClose} />
         </Card>
       )}
 

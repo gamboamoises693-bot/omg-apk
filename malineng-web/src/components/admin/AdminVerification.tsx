@@ -16,6 +16,7 @@ import type { Verification, VerificationStatus } from "@/lib/types";
 import { Badge, Button, EmptyState, FilterTabs, Modal, Select, Spinner } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { ChatWithButton } from "@/components/ChatWithButton";
+import { VerifyInPersonButton } from "@/components/admin/VerifyInPerson";
 
 const verificationsCollection = collection(db, "verifications");
 const TABS: { key: VerificationStatus; label: string }[] = [
@@ -154,6 +155,7 @@ export function AdminVerification() {
 
   return (
     <div>
+      <VerifyInPersonButton />
       <FilterTabs
         label="Status ng verification"
         value={tab}

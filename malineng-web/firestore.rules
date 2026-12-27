@@ -598,6 +598,29 @@ service cloud.firestore {
           (isSuperAdmin() && getAfter(/databases/$(database)/documents/users/$(uid)).data.get('assistedBy', '') == request.auth.uid)
           // A registration by the Kapitan or Secretary is verified only after the Developer approved it (final approval).
           || (isSuperAdmin() && getAfter(/databases/$(database)/documents/hallRegistrations/$(uid)).data.status == 'approved'));
+      // In person: an admin with Verification access saw the resident (or their valid ID) and took or uploaded
+      // the photo for the ID. The details must be the profile's, and a Hall registration waiting for the
+      // Developer's final approval cannot be verified this way.
+      allow create, update: if canDo('verification')
+        && (request.auth.uid != uid || isSuperAdmin())
+        && (resource == null || existing().status != 'verified')
+        && incoming().keys().hasOnly(['uid', 'fullName', 'purok', 'birthday', 'contact', 'email', 'selfie', 'status', 'reason', 'inPerson', 'submittedAt', 'reviewedBy', 'reviewedByName', 'reviewedAt'])
+        && incoming().uid == uid
+        && incoming().status == 'verified'
+        && incoming().inPerson == true
+        && incoming().reviewedBy == request.auth.uid
+        && incoming().reviewedAt == request.time
+        && incoming().submittedAt == request.time
+        && incoming().selfie is string && incoming().selfie.size() > 0 && incoming().selfie.size() < 400000
+        && incoming().fullName == get(/databases/$(database)/documents/users/$(uid)).data.get('fullName', '')
+        && incoming().purok == get(/databases/$(database)/documents/users/$(uid)).data.get('purok', '')
+        && incoming().birthday == get(/databases/$(database)/documents/users/$(uid)).data.get('birthday', '')
+        && incoming().contact == get(/databases/$(database)/documents/users/$(uid)).data.get('contact', '')
+        && incoming().purok is string && incoming().purok.size() > 0
+        && incoming().birthday is string && incoming().birthday.size() > 0
+        && incoming().contact is string && incoming().contact.size() > 0
+        && !(exists(/databases/$(database)/documents/hallRegistrations/$(uid))
+             && get(/databases/$(database)/documents/hallRegistrations/$(uid)).data.status == 'pending');
       // The Super Admin can replace the photo that is printed on a Barangay ID (e.g. a dark or blurry selfie).
       allow update: if isSuperAdmin() && changedOnly(['selfie'])
         && incoming().selfie is string && incoming().selfie.size() > 0 && incoming().selfie.size() < 400000;
