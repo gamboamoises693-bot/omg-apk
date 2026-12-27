@@ -1062,9 +1062,14 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
+    // Who may draw: the Developer, and the Secretary (draw only: setup, codes, replacing a winner and reset stay with the Developer).
+    function raffleDrawer() {
+      return isSuperAdmin() || (isAdmin() && me().get('position', '') == 'Secretary');
+    }
+
     match /raffleEntries/{uid} {
       allow get: if isSelf(uid) || isSuperAdmin();
-      allow list: if isSuperAdmin();
+      allow list: if raffleDrawer();
       // The person claims their own entry: verified, not staff, entries open (start <= now < cutoff), and no draw yet.
       allow create: if (isSelf(uid)
           && exists(/databases/$(database)/documents/verifiedUsers/$(uid))
@@ -1093,8 +1098,8 @@ service cloud.firestore {
     }
 
     match /raffleRounds/{roundId} {
-      allow read: if canDo('raffleverify');
-      allow create: if isSuperAdmin()
+      allow read: if canDo('raffleverify') || raffleDrawer();
+      allow create: if raffleDrawer()
         && roundId.matches('^[0-9]{1,2}$')
         && int(roundId) >= 1 && int(roundId) <= raffleCfg().rounds.size()
         && (int(roundId) == 1 || exists(/databases/$(database)/documents/raffleRounds/$(string(int(roundId) - 1))))
@@ -1119,7 +1124,7 @@ service cloud.firestore {
 
     match /rafflePublicRounds/{roundId} {
       allow read: if true;
-      allow create: if isSuperAdmin()
+      allow create: if raffleDrawer()
         && existsAfter(/databases/$(database)/documents/raffleRounds/$(roundId))
         && incoming().keys().hasOnly(['round', 'name', 'type', 'winners', 'total', 'reservesLeft', 'drawnAt'])
         && incoming().winners is list && incoming().winners.size() >= 1 && incoming().winners.size() <= 20

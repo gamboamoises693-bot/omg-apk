@@ -39,6 +39,7 @@ import {
   UserPlus,
   Printer,
   LayoutDashboard,
+  Dices,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useAdminPending } from "@/context/AdminPendingContext";
@@ -86,6 +87,8 @@ import { AdminDecisions } from "@/components/admin/AdminDecisions";
 import { useXmas } from "@/lib/raffle";
 import { AdminAyudaBatches } from "@/components/admin/AdminAyudaBatches";
 
+const AdminRaffleDraw = () => <AdminRaffle drawOnly />;
+
 interface Section {
   key: string;
   label: string;
@@ -95,6 +98,8 @@ interface Section {
   borrowOnly?: boolean;
   /** Also open to every other admin (not BHW) because they take part in the approval steps (Hiraman). */
   approver?: boolean;
+  /** The Secretary only (the Developer has the full section). Also enforced by firestore.rules. */
+  secretaryOnly?: boolean;
 }
 
 interface Group {
@@ -119,6 +124,7 @@ const GROUPS: Group[] = [
       { key: "hiraman", label: "Hiraman", icon: Package, Component: AdminHiraman, borrowOnly: true, approver: true },
       { key: "ayudabatch", label: "Ayuda: Batch", icon: HandCoins, Component: AdminAyudaBatches, borrowOnly: true, approver: true },
       { key: "raffleverify", label: "Raffle: I-verify ang nanalo", icon: ScanLine, Component: AdminRaffleVerify, borrowOnly: true, approver: true },
+      { key: "raffledraw", label: "Raffle: Bunutan", icon: Dices, Component: AdminRaffleDraw, secretaryOnly: true },
       { key: "rafflepledge", label: "Raffle: Donasyon", icon: Gift, Component: AdminRaffleDonations, borrowOnly: true, approver: true },
       { key: "desisyon", label: "Mahalagang desisyon", icon: Gavel, Component: AdminDecisions, borrowOnly: true, approver: true },
       { key: "blotter", label: "Blotter / Reklamo", icon: FileWarning, Component: AdminBlotter, borrowOnly: true },
@@ -177,8 +183,8 @@ export default function AdminPage() {
   const { byTab, total } = useAdminPending();
   const groups = useMemo(
     () =>
-      GROUPS.filter((g) => !g.superOnly || isSuperAdmin).map((g) => ({ ...g, sections: g.sections.filter((s) => (!s.borrowOnly || canBorrowAdmin || (s.approver && isAdmin)) && (!adminAccess || adminAccess.includes(s.key))) })),
-    [isSuperAdmin, canBorrowAdmin, isAdmin, adminAccess],
+      GROUPS.filter((g) => !g.superOnly || isSuperAdmin).map((g) => ({ ...g, sections: g.sections.filter((s) => (!s.secretaryOnly || (isAdmin && !isSuperAdmin && profile?.position === "Secretary")) && (!s.borrowOnly || canBorrowAdmin || (s.approver && isAdmin)) && (!adminAccess || adminAccess.includes(s.key))) })),
+    [isSuperAdmin, canBorrowAdmin, isAdmin, adminAccess, profile?.position],
   );
   const sections = useMemo(() => groups.flatMap((g) => g.sections), [groups]);
   const { byTab: pendingByTab } = useAdminPending();
