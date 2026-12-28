@@ -104,9 +104,10 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
 
   const refresh = async () => {
     try {
-      setCount((await getCountFromServer(collection(db, "raffleEntries"))).data().count);
+      // The rounds first and on their own: the draw needs them, the count is only for show.
       const snap = await getDocs(collection(db, "raffleRounds"));
       setDocs(snap.docs.map((d) => d.data() as RoundDoc).sort((a, b) => a.round - b.round));
+      getCountFromServer(collection(db, "raffleEntries")).then((c) => setCount(c.data().count)).catch(() => {});
     } catch (err) {
       toast(friendlyError(err), "error");
     }
@@ -318,13 +319,22 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
     if (!confirm(`Bunutin ang ${next.type === "maj" ? "MAJOR PRIZE" : next.name} (${n} mananalo)? Isang beses lang ito at hindi na mababago ang resulta.`)) return;
     setBusy("draw");
     try {
+      // Read the drawn rounds again, from the server, right now. Root cause of a double win: the list kept on
+      // the page was empty (the page had just opened, or a read failed), so no earlier winner was left out.
+      // Never draw unless every earlier round was read.
+      const roundSnap = await getDocs(collection(db, "raffleRounds"));
+      const prior = roundSnap.docs.map((d) => d.data() as RoundDoc).sort((a, b) => a.round - b.round);
+      if (roundSnap.metadata.fromCache || prior.length !== drawn || prior.some((d, i) => d.round !== i + 1)) {
+        throw new Error(`Hindi nabasa nang buo ang mga naunang round (${prior.length} sa ${drawn}). Hindi itinuloy ang bunutan. Subukan ulit mamaya o i-refresh ang page.`);
+      }
+      setDocs(prior);
       const snap = await getDocs(collection(db, "raffleEntries"));
       let entries = snap.docs.map((d) => d.data() as RaffleEntry);
       // Earlier WINNERS are out of the later rounds (one win per person). Reserves stay in: taking them out too
       // used up 1 + reserves entries per round, so a long raffle ran out of people before the major prize.
       // A reserve who wins a later round is skipped if their earlier round ever needs a replacement.
       if (config?.onePerPerson !== false) {
-        const out = new Set(docs.flatMap((d) => d.winners.map((w) => w.code)));
+        const out = new Set(prior.flatMap((d) => d.winners.map((w) => w.code)));
         entries = entries.filter((e) => !out.has(e.code));
       }
       // Too young on the draw day (or no birthday): out, even if the entry was made before the age limit.
@@ -418,6 +428,45 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
       setBusy("");
     }
   };
+
+  /**
+   * Developer: take back the LAST drawn round (e.g. a person won twice), so it can be drawn again.
+   * Only when nobody of that round got the prize yet. Logged with the reason.
+   */
+  const voidLast = async (rd: RoundDoc) => {
+    if (!user || rd.round !== drawn) return;
+    if (rd.winners.some((w) => claims[`${rd.round}_${w.code}`])) return toast("May nakakuha na ng premyo sa round na ito, kaya hindi na ito mababawi.", "error");
+    const reason = prompt(`Bakit babawiin ang Round ${rd.round}? (hal. nanalo na siya sa ibang round)`)?.trim();
+    if (!reason) return;
+    if (!confirm(`Babawiin ang Round ${rd.round} (${rd.winners.map((w) => maskName(w.name)).join(", ")}) at bubunutin ulit. Ituloy?`)) return;
+    setBusy("void");
+    try {
+      const batch = writeBatch(db);
+      batch.delete(doc(db, "rafflePublicRounds", String(rd.round)));
+      batch.delete(doc(db, "raffleRounds", String(rd.round)));
+      await batch.commit();
+      logActivity("Raffle", `Binawi ang Round ${rd.round} (${rd.winners.map((w) => maskName(w.name)).join(", ")}): ${reason.slice(0, 160)}`);
+      toast(`Nabawi ang Round ${rd.round}. Puwede na itong bunutin ulit.`);
+      setReel("");
+      refresh();
+    } catch (err) {
+      toast(friendlyError(err), "error");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  /** People who won more than one round (should never happen with one win per person). */
+  const doubleWins = (() => {
+    if (config?.onePerPerson === false) return [] as { name: string; rounds: number[] }[];
+    const by = new Map<string, { name: string; rounds: number[] }>();
+    docs.forEach((d) => d.winners.forEach((w) => {
+      const e = by.get(w.code) ?? { name: w.name, rounds: [] };
+      e.rounds.push(d.round);
+      by.set(w.code, e);
+    }));
+    return [...by.values()].filter((e) => e.rounds.length > 1);
+  })();
 
   /** The reserve who would take over in a round: the next one who has not won another round. */
   const nextReserveName = (rd: RoundDoc): string => {
@@ -592,12 +641,22 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
 
       <AdminRafflePractice rounds={cleaned.length ? cleaned : savedRounds} onePerPerson={onePer} reserves={reserves} />
 
+      {!drawOnly && doubleWins.length > 0 && (
+        <div className="rounded-2xl bg-red-50 p-3 text-sm text-red-900">
+          <b>Doble ang panalo:</b> {doubleWins.map((d) => `${maskName(d.name)} (Round ${d.rounds.join(", ")})`).join("; ")}. Bawiin ang huling round gamit ang &ldquo;Bawiin at bunutin ulit&rdquo; sa card nito, isa-isa mula sa pinakahuli, tapos bunutin ulit.
+        </div>
+      )}
       {docs.map((rd) => {
         const pub = publicRounds.find((r) => r.round === rd.round);
         const cfg = savedRounds[rd.round - 1];
         return (
           <Card key={rd.round} className="space-y-2">
             <h2 className="font-extrabold">Round {rd.round}: {cfg?.type === "maj" ? "MAJOR PRIZE" : cfg?.name}</h2>
+            {!drawOnly && rd.round === drawn && (
+              <Button variant="outline" full loading={busy === "void"} onClick={() => voidLast(rd)}>
+                Bawiin at bunutin ulit ang round na ito
+              </Button>
+            )}
             <ol className="space-y-1.5 text-sm">
               {rd.winners.map((w, i) => {
                 const got = claims[`${rd.round}_${w.code}`];
