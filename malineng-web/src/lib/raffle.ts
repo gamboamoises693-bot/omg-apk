@@ -56,6 +56,8 @@ export interface PublicRound {
   total: number;
   reservesLeft: number;
   drawnAt?: Timestamp;
+  /** Drawn by hand by the barangay and entered in the app (not random by the app). */
+  manual?: boolean;
 }
 
 /** The rounds to draw (older raffles with a plain prize list count as one major round). */

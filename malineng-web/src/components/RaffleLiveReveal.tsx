@@ -109,7 +109,7 @@ function Reveal({ r, totalRounds, myCode, onClose }: { r: PublicRound; totalRoun
           <p className="text-sm opacity-80">Round {r.round}{totalRounds ? ` ng ${totalRounds}` : ""}</p>
           <p className="mt-1 text-sm font-extrabold tracking-[0.2em] text-gold">{major ? "MAJOR PRIZE" : r.name.toUpperCase()}</p>
           <p className="mt-1 text-3xl font-black">{r.winners.length === 1 ? first?.prize : `${r.winners.length} na mananalo`}</p>
-          <p className="mt-1 text-sm opacity-80">{r.total} ang kasali · random na pinili ng app</p>
+          <p className="mt-1 text-sm opacity-80">{r.total} ang kasali · {r.manual ? "binunot nang mano-mano" : "random na pinili ng app"}</p>
         </div>
 
         <div className="mt-6 rounded-3xl p-1" style={{ background: "linear-gradient(#e3c25a, #d4af37)" }}>

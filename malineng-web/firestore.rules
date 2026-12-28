@@ -1104,7 +1104,8 @@ service cloud.firestore {
         && int(roundId) >= 1 && int(roundId) <= raffleCfg().rounds.size()
         && (int(roundId) == 1 || exists(/databases/$(database)/documents/raffleRounds/$(string(int(roundId) - 1))))
         && request.time >= raffleCfg().cutoffAt && request.time >= raffleCfg().drawAt
-        && incoming().keys().hasOnly(['round', 'winners', 'winnerCodes', 'reserves', 'total', 'drawnAt', 'drawnBy', 'cursor', 'log'])
+        && incoming().keys().hasOnly(['round', 'winners', 'winnerCodes', 'reserves', 'total', 'drawnAt', 'drawnBy', 'cursor', 'log', 'manual'])
+        && (!('manual' in incoming()) || incoming().manual == true)
         && incoming().round == int(roundId)
         && incoming().winners is list && incoming().winners.size() == raffleRound(int(roundId)).prizes.size()
         && incoming().winnerCodes is list && incoming().winnerCodes.size() == incoming().winners.size()
@@ -1127,7 +1128,8 @@ service cloud.firestore {
       allow read: if true;
       allow create: if raffleDrawer()
         && existsAfter(/databases/$(database)/documents/raffleRounds/$(roundId))
-        && incoming().keys().hasOnly(['round', 'name', 'type', 'winners', 'total', 'reservesLeft', 'drawnAt'])
+        && incoming().keys().hasOnly(['round', 'name', 'type', 'winners', 'total', 'reservesLeft', 'drawnAt', 'manual'])
+        && (!('manual' in incoming()) || incoming().manual == true)
         && incoming().winners is list && incoming().winners.size() >= 1 && incoming().winners.size() <= 20
         && incoming().type in ['min', 'maj']
         && incoming().drawnAt == request.time;
