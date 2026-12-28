@@ -1117,7 +1117,8 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['winners', 'winnerCodes', 'cursor', 'log'])
         && incoming().winners.size() == existing().winners.size()
         && incoming().winnerCodes.size() == existing().winnerCodes.size()
-        && incoming().cursor == existing().cursor + 1
+        // The next reserve, or a later one when those before them already won another round (one win per person).
+        && incoming().cursor > existing().cursor
         && incoming().cursor <= existing().reserves.size();
       allow delete: if isSuperAdmin();
     }
@@ -1132,7 +1133,8 @@ service cloud.firestore {
         && incoming().drawnAt == request.time;
       allow update: if isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['winners', 'reservesLeft'])
         && incoming().winners.size() == existing().winners.size()
-        && incoming().reservesLeft == existing().reservesLeft - 1;
+        && incoming().reservesLeft is int && incoming().reservesLeft >= 0
+        && incoming().reservesLeft < existing().reservesLeft;
       allow delete: if isSuperAdmin();
     }
 
