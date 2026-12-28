@@ -24,10 +24,12 @@ const config: Config = {
       keyframes: {
         "drawer-in": { from: { transform: "translateX(-100%)" }, to: { transform: "translateX(0)" } },
         "like-pop": { "0%": { transform: "scale(1)" }, "40%": { transform: "scale(1.35)" }, "100%": { transform: "scale(1)" } },
+        "reveal-pop": { from: { transform: "scale(0.7)", opacity: "0" }, to: { transform: "scale(1)", opacity: "1" } },
       },
       animation: {
         "drawer-in": "drawer-in 0.22s ease-out",
         "like-pop": "like-pop 0.3s ease-out",
+        "reveal-pop": "reveal-pop 0.45s cubic-bezier(.2,1.4,.4,1)",
       },
       boxShadow: {
         card: "0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px -8px rgba(15, 23, 42, 0.10)",

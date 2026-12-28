@@ -89,7 +89,7 @@ export function RaffleCard({ full = false }: { full?: boolean }) {
           )}
           {phase === "open" && <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[0.68rem] font-extrabold text-green-800">Bukas ang entries</span>}
           {phase === "closed" && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[0.68rem] font-extrabold text-red-800">Sarado na</span>}
-          {phase === "live" && <span className="rounded-full bg-gold px-2.5 py-0.5 text-[0.68rem] font-extrabold text-brand-deep">Kasalukuyang bunutan</span>}
+          {phase === "live" && <span className="flex items-center gap-1.5 rounded-full bg-red-700 px-2.5 py-0.5 text-[0.68rem] font-extrabold tracking-wider text-white"><span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden />LIVE NA BUNUTAN</span>}
           {phase === "done" && <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[0.68rem] font-extrabold">Tapos na</span>}
         </div>
 

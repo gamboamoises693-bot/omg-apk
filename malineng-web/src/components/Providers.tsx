@@ -13,6 +13,7 @@ import { VisitTracker } from "@/lib/visits";
 import { PabatidWatcher } from "./PabatidBell";
 import { BoardNotifier } from "./BoardNotifier";
 import { RaffleEntryManager } from "./RaffleEntryManager";
+import { RaffleLiveReveal } from "./RaffleLiveReveal";
 import { DonationNotifier } from "./DonationNotifier";
 import { VerificationNotifier } from "./VerificationNotifier";
 import { RegisterServiceWorker } from "./InstallApp";
@@ -38,6 +39,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <PabatidWatcher />
           <BoardNotifier />
           <RaffleEntryManager />
+          <RaffleLiveReveal />
           <DonationNotifier />
           <VerificationNotifier />
           <XmasMusic />
