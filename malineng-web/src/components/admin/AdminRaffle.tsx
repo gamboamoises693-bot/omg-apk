@@ -320,9 +320,11 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
     try {
       const snap = await getDocs(collection(db, "raffleEntries"));
       let entries = snap.docs.map((d) => d.data() as RaffleEntry);
-      // Earlier winners and reserves are out of the later rounds (one win per person).
+      // Earlier WINNERS are out of the later rounds (one win per person). Reserves stay in: taking them out too
+      // used up 1 + reserves entries per round, so a long raffle ran out of people before the major prize.
+      // A reserve who wins a later round is skipped if their earlier round ever needs a replacement.
       if (config?.onePerPerson !== false) {
-        const out = new Set(docs.flatMap((d) => [...d.winners.map((w) => w.code), ...d.reserves.map((r) => r.code)]));
+        const out = new Set(docs.flatMap((d) => d.winners.map((w) => w.code)));
         entries = entries.filter((e) => !out.has(e.code));
       }
       // Too young on the draw day (or no birthday): out, even if the entry was made before the age limit.
@@ -380,10 +382,16 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
     const pub = publicRounds.find((r) => r.round === slot.round);
     if (!rd || !pub) return;
     if (!note.trim()) return toast("Isulat muna ang dahilan.", "error");
-    const nextReserve = rd.reserves[rd.cursor];
-    if (!nextReserve) return toast("Wala nang reserba sa round na ito.", "error");
+    // One win per person: skip a reserve who already won (or now holds) a prize in another round.
+    const wonElsewhere = new Set(config?.onePerPerson !== false ? docs.filter((d) => d.round !== rd.round).flatMap((d) => d.winners.map((w) => w.code)) : []);
+    let pick = rd.cursor;
+    while (pick < rd.reserves.length && wonElsewhere.has(rd.reserves[pick].code)) pick += 1;
+    const nextReserve = rd.reserves[pick];
+    if (!nextReserve) return toast("Wala nang reserbang puwede sa round na ito (nanalo na sa ibang round ang natitira).", "error");
+    const skipped = pick - rd.cursor;
+    const newCursor = pick + 1;
     const old = rd.winners[slot.i];
-    if (!confirm(`Hindi nakuha ni ${maskName(old.name)} ang premyo? Papalitan siya ni ${maskName(nextReserve.name)}.`)) return;
+    if (!confirm(`Hindi nakuha ni ${maskName(old.name)} ang premyo? Papalitan siya ni ${maskName(nextReserve.name)}.${skipped ? ` (Nilaktawan ang ${skipped} reserbang nanalo na sa ibang round.)` : ""}`)) return;
     setBusy("next");
     try {
       const winners = rd.winners.map((w, i) => (i === slot.i ? { ...nextReserve, prize: w.prize } : w));
@@ -391,12 +399,12 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
       batch.update(doc(db, "raffleRounds", String(rd.round)), {
         winners,
         winnerCodes: winners.map((w) => w.code),
-        cursor: rd.cursor + 1,
-        log: [...(rd.log ?? []), { at: new Date().toISOString(), by: user.uid, note: `${maskName(old.name)} → ${maskName(nextReserve.name)}: ${note.trim().slice(0, 160)}` }],
+        cursor: newCursor,
+        log: [...(rd.log ?? []), { at: new Date().toISOString(), by: user.uid, note: `${maskName(old.name)} → ${maskName(nextReserve.name)}${skipped ? ` (nilaktawan ${skipped}: nanalo na)` : ""}: ${note.trim().slice(0, 120)}` }],
       });
       batch.update(doc(db, "rafflePublicRounds", String(rd.round)), {
         winners: winners.map((w) => ({ label: maskName(w.name), purok: w.purok, code: w.code, prize: w.prize })),
-        reservesLeft: pub.reservesLeft - 1,
+        reservesLeft: Math.max(0, rd.reserves.length - newCursor),
       });
       await batch.commit();
       logActivity("Raffle", `Round ${rd.round}: napalitan ang mananalo ${maskName(old.name)} → ${maskName(nextReserve.name)} (${note.trim()})`);
@@ -409,6 +417,13 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
     } finally {
       setBusy("");
     }
+  };
+
+  /** The reserve who would take over in a round: the next one who has not won another round. */
+  const nextReserveName = (rd: RoundDoc): string => {
+    const won = new Set(config?.onePerPerson !== false ? docs.filter((d) => d.round !== rd.round).flatMap((d) => d.winners.map((w) => w.code)) : []);
+    const r = rd.reserves.slice(rd.cursor).find((x) => !won.has(x.code));
+    return r ? maskName(r.name) : "— (wala na)";
   };
 
   const phaseText = done ? "Tapos na" : drawn > 0 ? `Round ${drawn} ng ${savedRounds.length}` : !config?.enabled ? "Sarado (naka-off)" : now < (config.startAt?.toMillis() ?? 0) ? "Hindi pa nagsisimula" : now < cutoffMs ? "Bukas ang entries" : "Sarado na ang entries";
@@ -605,7 +620,7 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
             </ol>
             {slot?.round === rd.round && (
               <div className="space-y-2 rounded-xl bg-red-50 p-3">
-                <p className="text-sm">Papalitan ng susunod na reserba: <b>{rd.reserves[rd.cursor] ? maskName(rd.reserves[rd.cursor].name) : "—"}</b></p>
+                <p className="text-sm">Papalitan ng susunod na reserbang hindi pa nanalo: <b>{nextReserveName(rd)}</b></p>
                 <Input label="Dahilan (hal. hindi nakuha ang premyo)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={160} />
                 <Button variant="danger" full loading={busy === "next"} onClick={replace}>Palitan ng reserba</Button>
               </div>

@@ -84,7 +84,7 @@ export function AdminRafflePractice({ rounds, onePerPerson, reserves }: { rounds
   const drawNext = async () => {
     if (!next || rolling) return;
     const roundNo = results.length + 1;
-    const out = new Set<number>(onePerPerson ? results.flatMap((r) => [...r.winners.map((w) => w.person.id), ...r.reserves.map((p) => p.id)]) : []);
+    const out = new Set<number>(onePerPerson ? results.flatMap((r) => r.winners.map((w) => w.person.id)) : []);
     const pool = people.filter((p) => !out.has(p.id));
     const n = next.prizes.length;
     if (pool.length < n) {
