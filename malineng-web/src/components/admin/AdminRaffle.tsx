@@ -20,6 +20,7 @@ import {
   maskName,
   minAgeOf,
   newCode,
+  normalizeEntryCode,
   oldEnough,
   fairShuffle as shuffle,
   roundsOf,
@@ -87,6 +88,9 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
   const [reel, setReel] = useState("");
   const [note, setNote] = useState("");
   const [slot, setSlot] = useState<{ round: number; i: number } | null>(null);
+  // Manual draw: the people still in the draw (not won, old enough) and the pick for each prize of the next round.
+  const [remaining, setRemaining] = useState<RaffleEntry[] | null>(null);
+  const [manualPick, setManualPick] = useState<string[]>([]);
 
   // Fill the form once from what is saved.
   useEffect(() => {
@@ -313,10 +317,33 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
   };
 
   /** Draws the next round from the entries that have not won or been drawn as a reserve yet. */
-  const draw = async () => {
+  /** Manual draw: load who is still in the draw (the same rules as the draw: not won yet, old enough). */
+  const loadRemaining = async () => {
+    setBusy("remaining");
+    try {
+      const roundSnap = await getDocs(collection(db, "raffleRounds"));
+      if (roundSnap.metadata.fromCache || roundSnap.size !== drawn) throw new Error(`Hindi nabasa nang buo ang mga naunang round (${roundSnap.size} sa ${drawn}). Subukan ulit mamaya.`);
+      const out = new Set(config?.onePerPerson !== false ? roundSnap.docs.flatMap((d) => (d.data() as RoundDoc).winners.map((w) => w.code)) : []);
+      const all = (await getDocs(collection(db, "raffleEntries"))).docs.map((d) => d.data() as RaffleEntry).filter((e) => !out.has(e.code));
+      const ages = await Promise.all(all.map((e) => getDoc(doc(db, "users", e.uid)).then((x) => String(x.data()?.birthday ?? "")).catch(() => "")));
+      setRemaining(all.filter((_, i) => oldEnough(ages[i], config)).sort((a, b) => a.name.localeCompare(b.name)));
+      setManualPick([]);
+    } catch (err) {
+      toast(friendlyError(err), "error");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  /**
+   * Draws the next round. With `manual`, the barangay drew by hand (e.g. from a tambiolo) and typed the entry
+   * codes: the same checks run (entry exists, has not won, old enough), nothing is random and there are no reserves.
+   */
+  const draw = async (manual?: string[]) => {
     if (!user || !next) return;
     const n = next.prizes.length;
-    if (!confirm(`Bunutin ang ${next.type === "maj" ? "MAJOR PRIZE" : next.name} (${n} mananalo)? Isang beses lang ito at hindi na mababago ang resulta.`)) return;
+    if (manual && manual.length !== n) return toast(`Ilagay ang ${n} entry code para sa round na ito.`, "error");
+    if (!manual && !confirm(`Bunutin ang ${next.type === "maj" ? "MAJOR PRIZE" : next.name} (${n} mananalo)? Isang beses lang ito at hindi na mababago ang resulta.`)) return;
     setBusy("draw");
     try {
       // Read the drawn rounds again, from the server, right now. Root cause of a double win: the list kept on
@@ -329,7 +356,8 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
       }
       setDocs(prior);
       const snap = await getDocs(collection(db, "raffleEntries"));
-      let entries = snap.docs.map((d) => d.data() as RaffleEntry);
+      const allEntries = snap.docs.map((d) => d.data() as RaffleEntry);
+      let entries = [...allEntries];
       // Earlier WINNERS are out of the later rounds (one win per person). Reserves stay in: taking them out too
       // used up 1 + reserves entries per round, so a long raffle ran out of people before the major prize.
       // A reserve who wins a later round is skipped if their earlier round ever needs a replacement.
@@ -341,16 +369,31 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
       const ages = await Promise.all(entries.map((e) => getDoc(doc(db, "users", e.uid)).then((s) => String(s.data()?.birthday ?? "")).catch(() => "")));
       const tooYoung = entries.filter((_, i) => !oldEnough(ages[i], config));
       entries = entries.filter((_, i) => oldEnough(ages[i], config));
-      if (tooYoung.length > 0 && !confirm(`${tooYoung.length} entry ang hindi isasama: wala pang ${minAgeOf(config)} taong gulang o walang birthday (${tooYoung.slice(0, 6).map((e) => maskName(e.name)).join(", ")}${tooYoung.length > 6 ? ", …" : ""}). Ituloy ang bunutan?`)) return;
+      if (!manual && tooYoung.length > 0 && !confirm(`${tooYoung.length} entry ang hindi isasama: wala pang ${minAgeOf(config)} taong gulang o walang birthday (${tooYoung.slice(0, 6).map((e) => maskName(e.name)).join(", ")}${tooYoung.length > 6 ? ", …" : ""}). Ituloy ang bunutan?`)) return;
       if (entries.length < n) throw new Error(`Kulang ang entries (${entries.length}) para sa ${n} mananalo.`);
-      const names = entries.map((e) => maskName(e.name));
-      const roll = setInterval(() => setReel(names[Math.floor(Math.random() * names.length)]), 70);
-      await new Promise((r) => setTimeout(r, 2200));
-      clearInterval(roll);
-      const picked = shuffle(entries);
+      let picked: RaffleEntry[];
+      if (manual) {
+        const wonIn = new Map(prior.flatMap((d) => d.winners.map((w) => [w.code, d.round] as const)));
+        picked = manual.map((raw) => {
+          const code = normalizeEntryCode(raw);
+          const ok = entries.find((e) => e.code === code);
+          if (ok) return ok;
+          if (!allEntries.some((e) => e.code === code)) throw new Error(`Walang entry na ${code}. Tingnan ulit ang code.`);
+          if (wonIn.has(code)) throw new Error(`Nanalo na si ${code} sa Round ${wonIn.get(code)}. Bumunot ng iba.`);
+          throw new Error(`Hindi kasali si ${code}: wala pang ${minAgeOf(config)} taong gulang o walang birthday. Bumunot ng iba.`);
+        });
+        if (new Set(picked.map((e) => e.code)).size !== picked.length) throw new Error("Pareho ang dalawang code. Bumunot ng iba.");
+        if (!confirm(`Manual na bunot, ${next.type === "maj" ? "MAJOR PRIZE" : next.name}:\n${picked.map((e, i) => `${next.prizes[i]}: ${maskName(e.name)} (${e.purok || "—"}) ${e.code}`).join("\n")}\n\nTama ba? Hindi na ito mababago.`)) return;
+      } else {
+        const names = entries.map((e) => maskName(e.name));
+        const roll = setInterval(() => setReel(names[Math.floor(Math.random() * names.length)]), 70);
+        await new Promise((r) => setTimeout(r, 2200));
+        clearInterval(roll);
+        picked = shuffle(entries);
+      }
       const person = (e: RaffleEntry): Person => ({ uid: e.uid, code: e.code, name: e.name, purok: e.purok });
       const winners: Winner[] = picked.slice(0, n).map((e, i) => ({ ...person(e), prize: next.prizes[i] }));
-      const reserveList: Person[] = picked.slice(n, n + Math.min(MAX_RESERVES, Math.max(0, config?.reservesPerRound ?? DEFAULT_RESERVES))).map(person);
+      const reserveList: Person[] = manual ? [] : picked.slice(n, n + Math.min(MAX_RESERVES, Math.max(0, config?.reservesPerRound ?? DEFAULT_RESERVES))).map(person);
       const roundNo = drawn + 1;
       const batch = writeBatch(db);
       batch.set(doc(db, "raffleRounds", String(roundNo)), {
@@ -363,6 +406,7 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
         drawnBy: user.uid,
         cursor: 0,
         log: [],
+        ...(manual ? { manual: true } : {}),
       });
       batch.set(doc(db, "rafflePublicRounds", String(roundNo)), {
         round: roundNo,
@@ -372,11 +416,14 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
         total: entries.length,
         reservesLeft: reserveList.length,
         drawnAt: serverTimestamp(),
+        ...(manual ? { manual: true } : {}),
       });
       await batch.commit();
       setReel(winners.map((w) => maskName(w.name)).join(" · "));
-      logActivity("Raffle", `Natapos ang bunutan ng round ${roundNo}: ${winners.length} mananalo, ${reserveList.length} reserba (${entries.length} entries)`);
+      logActivity("Raffle", `Natapos ang ${manual ? "manual na " : ""}bunutan ng round ${roundNo}: ${winners.length} mananalo, ${reserveList.length} reserba (${entries.length} entries)`);
       toast(`Tapos na ang round ${roundNo}! Makikita na ito ng lahat.`);
+      setRemaining(null);
+      setManualPick([]);
       refresh();
     } catch (err) {
       toast(friendlyError(err), "error");
@@ -632,11 +679,45 @@ export function AdminRaffle({ drawOnly = false }: { drawOnly?: boolean } = {}) {
           <span className="mt-1 text-xs font-semibold text-white/75">{next ? `Susunod: ${next.type === "maj" ? "MAJOR PRIZE" : next.name} · ${next.prizes.length} mananalo` : `${count ?? 0} entries`}</span>
         </div>
         {next && (
-          <Button variant="primary" full loading={busy === "draw"} disabled={!canDraw} onClick={draw}>
+          <Button variant="primary" full loading={busy === "draw"} disabled={!canDraw} onClick={() => draw()}>
             <Dices className="h-5 w-5" aria-hidden /> Bunutin ang {next.type === "maj" ? "MAJOR PRIZE" : next.name}
           </Button>
         )}
         <p className="text-xs text-gray-500">Isa-isang bubunutin ang bawat round. Random ang pagpili at makikita agad ng lahat ang nanalo. Naitala ang oras at resulta at hindi na mababago.</p>
+        {next && (
+          <div className="space-y-2 rounded-2xl bg-surface p-3">
+            <p className="font-bold">Manual na bunot</p>
+            <p className="text-xs text-gray-600">Kung kayo ang bubunot (hal. sa tambiolo o papel): piliin ang nabunot mula sa <b>mga natitira lang</b> (hindi pa nanalo at kasali sa edad). Walang reserba sa manual na round.</p>
+            {remaining === null ? (
+              <Button variant="outline" full loading={busy === "remaining"} disabled={!canDraw} onClick={loadRemaining}>
+                Ipakita ang mga natitira ({next.type === "maj" ? "MAJOR PRIZE" : next.name})
+              </Button>
+            ) : (
+              <>
+                <p className="text-sm font-semibold">{remaining.length} ang natitira</p>
+                {next.prizes.map((prize, i) => (
+                  <label key={i} className="block text-sm font-semibold">
+                    {prize}
+                    <select
+                      value={manualPick[i] ?? ""}
+                      onChange={(e) => setManualPick((list) => { const copy = [...list]; copy[i] = e.target.value; return copy; })}
+                      className="mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5"
+                    >
+                      <option value="">Piliin ang nabunot…</option>
+                      {remaining.filter((e) => e.code === manualPick[i] || !manualPick.includes(e.code)).map((e) => (
+                        <option key={e.code} value={e.code}>{e.name} · {e.purok || "—"} · {e.code}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" onClick={() => { setRemaining(null); setManualPick([]); }}>Kanselahin</Button>
+                  <Button loading={busy === "draw"} disabled={!canDraw || next.prizes.some((_, i) => !manualPick[i])} onClick={() => draw(manualPick)}>I-save ang nabunot</Button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </Card>
 
       <AdminRafflePractice rounds={cleaned.length ? cleaned : savedRounds} onePerPerson={onePer} reserves={reserves} />

@@ -46,7 +46,7 @@ function RoundResult({ r, myCode, claimed }: { r: PublicRound; myCode?: string; 
           );
         })}
       </ol>
-      <p className="mt-2 text-center text-xs opacity-80">{r.total} ang kasali sa round na ito · random na pinili ng app</p>
+      <p className="mt-2 text-center text-xs opacity-80">{r.total} ang kasali sa round na ito · {r.manual ? "binunot nang mano-mano" : "random na pinili ng app"}</p>
     </div>
   );
 }

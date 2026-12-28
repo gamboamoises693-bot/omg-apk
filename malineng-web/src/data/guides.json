@@ -1820,9 +1820,16 @@
           "h": 1170
         },
         {
+          "tl": "Kayo ang bubunot (tambiolo o papel)? Sa Manual na bunot, pindutin ang Ipakita ang mga natitira at piliin ang nabunot. Ang nakalista lang ay ang hindi pa nanalo at kasali sa edad. Makikita ng lahat na binunot ito nang mano-mano.",
+          "en": "Drawing by hand (tambiolo or paper)? Under Manual draw, tap Show who is left and pick the one drawn. Only people who have not won and are old enough are listed. Everyone sees it was drawn by hand.",
+          "img": "admin-raffle-7.jpg",
+          "w": 585,
+          "h": 1170
+        },
+        {
           "tl": "Gusto mong mag-practice muna? Sa Practice (dry run), sample na pangalan ang gamit at walang nase-save. Puwede mong itakda ang mananalo para masubukan ang daloy. Hindi nito ginagalaw ang totoong bunutan.",
           "en": "Want to practise first? Practice (dry run) uses sample names and saves nothing. You can set a winner to try the flow. It does not touch the real draw.",
-          "img": "admin-raffle-7.jpg",
+          "img": "admin-raffle-8.jpg",
           "w": 585,
           "h": 1170
         }
